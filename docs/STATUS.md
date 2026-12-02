@@ -14,12 +14,12 @@ Inventário do código na `main` depois dos PRs #2 (frontend), #3 (API) e #4 (QA
 | Papéis (`GET /api/v1/roles`) | Sim | Local | Não | Não |
 | Isolamento por empresa | Sim. Consultas usam o `empresaId` do token | Coberto por testes do pacote | Não | Não |
 | Swagger em `/api/docs` | Sim (`@nestjs/swagger`) | UI ligada fora de `NODE_ENV=test` | Não | Não |
-| Testes unitários | Sim, `npm test` no pacote | 11 suítes, 62 testes, na conferência | Não | Não |
+| Testes unitários | Sim, `npm test` no pacote | 12 suítes, 66 testes, na conferência de 2/12/2026 | Não | Não |
 | Testes e2e | Sim, `npm run test:e2e` em `apps/api` | O `globalSetup` só aceita `prisma migrate reset` se o banco terminar em `_test` (`.env.test` usa `pedeai_test`) | Não | Não |
-| Testes de QA | Sim, `npm run test:qa` em `apps/api` (`apps/api/test/qa`) | Mesmo Postgres de teste do e2e. O processo fixa os tetos de login em 5, 20 e 15 | Não | Não |
+| Testes de QA | Sim, `npm run test:qa` em `apps/api` (`apps/api/test/qa`) | Na conferência o `globalSetup` chegou a criar a intenção de reset em `pedeai_test` e o Prisma interrompeu o comando (agente, sem consentimento) antes de apagar dados. A suíte não rodou aqui. O CI da API executa `npm run test:qa` | Não | Não |
 | Cobertura | Script `npm run test:cov` | Limite de 70% nos módulos de auth, empresas, usuários, papéis e tenant | Não | Não |
 | Frontend `apps/web` | Sim. Next.js: login, seleção de empresa, usuários, troca de senha | `pnpm --filter web dev` na porta 3001, ou `docker compose --profile web up --build` | Não | MSW no navegador quando `NEXT_PUBLIC_API_MOCK=true` |
-| KDS, PDV, cardápio, pedidos, relatórios | Páginas placeholder em `apps/web`. Fora do menu enquanto `UNRELEASED_MODULES_VISIBLE` for `false`. Sem rota HTTP na API | A página abre se a URL for digitada; o menu não mostra | — | Não |
+| KDS, PDV, cardápio, pedidos, relatórios | Páginas placeholder em `apps/web`. Fora do menu enquanto `UNRELEASED_MODULES_VISIBLE` for `false`. Sem rota HTTP na API | Sem o cookie de sessão, `/kds` responde 307 para `/login?from=/kds` | — | Não |
 | NFC-e / SEFAZ | Ausente | Não | — | Não |
 | SAT | Ausente | Não | — | Não |
 | TEF | Ausente | Não | — | Não |
