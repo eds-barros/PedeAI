@@ -37,6 +37,10 @@ Rotas em `auth.controller.ts`. Os DTOs em `dto/auth.dto.ts` têm `ApiProperty` c
 | `PATCH /api/v1/users/:id` | resposta de sucesso, 403 e 409 com `example` |
 | `PATCH /api/v1/users/:id/status` | resposta com `active: false`, 403 e 409 com `example` |
 
+## Cadastros da Sprint 2 — pendente
+
+Categorias, produtos, adicionais, mesas, clientes, fornecedores, formas de pagamento e setores não têm endpoint na main, e não há PR com esse Swagger. A nota do que falta revisar (tag, operação, exemplos de DTO, resposta e erro) está em [sprint2-pendencias.md](sprint2-pendencias.md). O CSV de produtos também está pendente: não há importador para extrair o formato.
+
 ## O que falta no Swagger
 
 - Nenhum endpoint usa `ApiBody`. O exemplo do request depende do `example` do `ApiProperty`.

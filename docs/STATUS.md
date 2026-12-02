@@ -26,4 +26,5 @@ Inventário do código na `main` depois dos PRs #2 (frontend), #3 (API) e #4 (QA
 | Gateway de pagamento | Ausente. O enum `FormaPagamento` existe no schema, sem cliente de pagamento | Não | — | Não |
 | Impressora | Ausente | Não | — | Não |
 | E-mail | Código sim. `development` grava no log. `test` guarda em memória. `production` usa SMTP | Log local, sem servidor SMTP | `SMTP_HOST` e credenciais só em production | Log em development; memória em test |
-| Pedido, caixa, produto, categoria | Tabelas e seed de cardápio. Sem rotas HTTP nesta sprint | Dados entram pelo seed | Não | Não |
+| Pedido, caixa, produto, categoria | Tabelas e seed de cardápio. Sem rotas HTTP. Sem importador de CSV | Dados entram pelo seed | Não | Não |
+| Adicional, mesa, cliente, fornecedor, forma de pagamento, setor | Ausente. `FormaPagamento` é enum de `MovimentoCaixa`, sem cadastro | Não | — | Não |

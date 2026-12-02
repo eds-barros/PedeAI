@@ -16,7 +16,7 @@ Em desenvolvimento, `pnpm --filter web dev` sobe o mesmo frontend na porta 3001 
 
 ## API
 
-NestJS 11 com adaptador Fastify. Prefixo global `api/v1`. Swagger montado em `api/docs` (a UI fica desligada quando `NODE_ENV=test`).
+NestJS 11 com adaptador Fastify. O processo escuta em `0.0.0.0` na `PORT` (padrão 3000). Prefixo global `api/v1`. Swagger montado em `api/docs` (a UI fica desligada quando `NODE_ENV=test`). Saúde em `GET /api/v1/health`.
 
 Módulos com rota:
 
