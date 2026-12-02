@@ -3,12 +3,12 @@
 Suíte adicional, alinhada a `casos-de-teste-sprint1.md` v1.2 e à revisão do contrato em `docs/decisoes-sprint1.md` (commit `052fa2e` e posteriores). Não substitui `npm test` nem `npm run test:e2e`.
 
 ```bash
-cd backend
+cd apps/api
 # Postgres de teste: DATABASE_URL de .env.test (banco pedeai_test)
 npm run test:qa
 ```
 
-O `globalSetup` é o oficial (`test/global-setup.ts`): cria o banco se faltar e roda `prisma migrate reset --force` uma vez. Cada arquivo trunca as tabelas com `test/truncate.ts`. O atalho `migrate deploy` do QA ficou redundante e não entra no repositório.
+O `globalSetup` é o oficial (`test/global-setup.ts`): cria o banco se faltar e só roda `prisma migrate reset --force` quando o nome do banco termina em `_test`. Cada arquivo trunca as tabelas com `test/truncate.ts`. O atalho `migrate deploy` do QA ficou redundante e não entra no repositório.
 
 `test/qa/fixar-limites.ts` fixa, no processo de teste:
 
