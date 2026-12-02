@@ -75,3 +75,27 @@ jobs:
       - name: Derruba o Compose
         if: always()
         run: docker compose down -v
+
+  # Independente de `api` e `compose` (sem needs). Instala com pnpm na versão do packageManager
+  # do package.json raiz e builda web e API num runner Windows. Sem Postgres.
+  windows-build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: pnpm (versão vem do campo packageManager)
+        uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Instala as dependências do monorepo
+        run: pnpm install --frozen-lockfile
+      - name: Regressões de bugs abertos que não usam banco (monorepo e web)
+        run: pnpm run test:regressao
+      - name: Build do web (Next.js, Turbopack)
+        run: pnpm --filter web build
+      - name: Gera o Prisma Client da API
+        run: pnpm --filter "@pedeai/api" exec prisma generate
+      - name: Build da API (Nest)
+        run: pnpm --filter "@pedeai/api" build
