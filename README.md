@@ -47,20 +47,20 @@ pnpm install
 pnpm --filter web dev
 ```
 
-O `dev` sobe o web em [http://localhost:3001](http://localhost:3001). A porta não é variável: o script é `next dev --port 3001`. O `CORS_ORIGIN` da API, no exemplo e no Compose, é `http://localhost:3001`. Se a porta do script mudar, `CORS_ORIGIN` muda junto.
+O `dev` sobe o web em [http://localhost:3001](http://localhost:3001). A porta não é variável: o script é `next dev --port 3001`. O `CORS_ORIGIN` da API é `http://localhost:3001`. Se a porta do script mudar, `CORS_ORIGIN` muda junto.
 
-`NEXT_PUBLIC_API_URL` é a base da API já com `/api/v1`, sem barra no final. `NEXT_PUBLIC_API_MOCK=true` liga o MSW no navegador e dispensa a API. O padrão é a API real.
+Variáveis do web, em [apps/web/.env.example](apps/web/.env.example):
 
-O web abaixo depende do [PR #5](https://github.com/eds-barros/PedeAI/pull/5) (`cursor/web-windows-env-msw-2ce3`), que ainda não está na main. Como trocar a porta, ligar o mock e a ordem em que o Next lê os arquivos estão na seção «Trocar a porta da API» de [apps/web/README.md](apps/web/README.md). Até o merge, essa seção está na cópia do PR: [apps/web/README.md em `cursor/web-windows-env-msw-2ce3`](https://github.com/eds-barros/PedeAI/blob/cursor/web-windows-env-msw-2ce3/apps/web/README.md). O passo a passo no Windows está em [docs/windows-sem-docker.md](docs/windows-sem-docker.md).
-
-| | Main hoje | Depois do merge do PR #5 |
+| Variável | Exemplo | Função |
 | --- | --- | --- |
-| Fallback em `apps/web/src/lib/env.ts` se `NEXT_PUBLIC_API_URL` faltar | `http://localhost:3333/api/v1` | `http://localhost:3000/api/v1` |
-| `apps/web/.env.development` | Versionado com a URL e `NEXT_PUBLIC_API_MOCK=false` | O arquivo permanece, só com `NEXT_PUBLIC_API_MOCK=false` |
-
-Com esse `false` versionado, `NEXT_PUBLIC_API_MOCK=true` no `.env` não liga o mock. Para ligar o mock ou apontar a API para outra porta, use o shell, `.env.local` ou `.env.development.local`.
+| `NEXT_PUBLIC_API_URL` | `http://localhost:3000/api/v1` | Base da API com o prefixo `/api/v1`, sem barra no final. Se a variável faltar, `apps/web/src/lib/env.ts` usa `http://localhost:3000/api/v1`. |
+| `NEXT_PUBLIC_API_MOCK` | `false` | `true` liga o mock e dispensa a API. |
 
 PDV, KDS, cardápio, pedidos e relatórios têm página, mas ficam fora do menu enquanto `UNRELEASED_MODULES_VISIBLE` em `apps/web/src/lib/permissions.ts` for `false`. Essas páginas são placeholder. Não há rota HTTP de pedido, caixa ou KDS na API.
+
+A linha do fallback acima é a do [PR #5](https://github.com/eds-barros/PedeAI/pull/5) (`cursor/web-windows-env-msw-2ce3`), que ainda não está na main. Na main de hoje, se `NEXT_PUBLIC_API_URL` faltar, o código usa `http://localhost:3333/api/v1`, e `apps/web/.env.development` versiona a URL junto com `NEXT_PUBLIC_API_MOCK=false`. Depois do merge, o arquivo permanece só com `NEXT_PUBLIC_API_MOCK=false` e o fallback passa a `http://localhost:3000/api/v1`.
+
+Com esse `false` versionado, `NEXT_PUBLIC_API_MOCK=true` no `.env` não liga o mock. Para ligar o mock ou apontar a API para outra porta, use o shell, `.env.local` ou `.env.development.local`. A ordem em que o Next lê esses arquivos está na seção «Trocar a porta da API» de [apps/web/README.md](apps/web/README.md). Até o merge, essa seção está na [cópia do PR](https://github.com/eds-barros/PedeAI/blob/cursor/web-windows-env-msw-2ce3/apps/web/README.md). O passo a passo no Windows está em [docs/windows-sem-docker.md](docs/windows-sem-docker.md).
 
 ## API sem o container
 
