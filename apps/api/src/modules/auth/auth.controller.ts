@@ -1,9 +1,11 @@
 import { Body, Controller, Get, HttpCode, Patch, Post, Req } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -20,6 +22,20 @@ import {
   TrocarSenhaDto,
 } from './dto/auth.dto';
 import { ipDaRequisicao } from './ip';
+
+function respostaErro(
+  status: number,
+  message: string,
+  errors?: { field: string; message: string }[],
+) {
+  return {
+    status,
+    description: message,
+    schema: {
+      example: errors ? { statusCode: status, message, errors } : { statusCode: status, message },
+    },
+  };
+}
 
 const EXEMPLO_LOGIN = {
   accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.exemplo',
@@ -63,7 +79,10 @@ export class AuthController {
   @HttpCode(204)
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Revoga a sessão do refresh token informado' })
+  @ApiBody({ type: RefreshDto, examples: { sessao: { value: { refreshToken: 'refresh-opaco' } } } })
   @ApiNoContentResponse({ description: 'Sessão revogada.' })
+  @ApiResponse(respostaErro(400, 'Dados inválidos.', [{ field: 'refreshToken', message: 'Informe o refresh token.' }]))
+  @ApiResponse(respostaErro(401, 'Sessão inválida ou expirada.'))
   logout(@UsuarioAtual() usuario: UsuarioAutenticado, @Body() dto: RefreshDto): Promise<void> {
     return this.auth.logout(usuario.id, dto.refreshToken);
   }
@@ -72,7 +91,13 @@ export class AuthController {
   @Post('forgot-password')
   @HttpCode(204)
   @ApiOperation({ summary: 'Solicita redefinição de senha sem revelar se o e-mail existe' })
+  @ApiBody({
+    type: EsqueciSenhaDto,
+    examples: { pedido: { value: { email: 'admin.pizzaria@pedeai.local' } } },
+  })
   @ApiNoContentResponse({ description: 'Sempre 204, exista ou não o e-mail.' })
+  @ApiResponse(respostaErro(400, 'Dados inválidos.', [{ field: 'email', message: 'Informe um e-mail válido.' }]))
+  @ApiResponse(respostaErro(429, 'Muitas tentativas. Tente novamente mais tarde.'))
   esqueci(
     @Body() dto: EsqueciSenhaDto,
     @Req() req: { ip?: string; headers?: Record<string, string | string[] | undefined> },
@@ -84,7 +109,12 @@ export class AuthController {
   @Post('reset-password')
   @HttpCode(204)
   @ApiOperation({ summary: 'Redefine a senha com o token enviado' })
+  @ApiBody({
+    type: RedefinirSenhaDto,
+    examples: { redefinir: { value: { token: 'token-opaco', newPassword: 'NovaSenha1' } } },
+  })
   @ApiNoContentResponse({ description: 'Senha alterada e sessões revogadas.' })
+  @ApiResponse(respostaErro(400, 'Token inválido ou expirado.'))
   redefinir(@Body() dto: RedefinirSenhaDto): Promise<void> {
     return this.auth.redefinirSenha(dto.token, dto.newPassword);
   }
@@ -93,7 +123,13 @@ export class AuthController {
   @HttpCode(204)
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Troca a senha da sessão atual e revoga as demais' })
+  @ApiBody({
+    type: TrocarSenhaDto,
+    examples: { troca: { value: { currentPassword: 'PizzariaAdmin1', newPassword: 'NovaSenha1' } } },
+  })
   @ApiNoContentResponse({ description: 'Senha alterada.' })
+  @ApiResponse(respostaErro(400, 'Senha atual incorreta.'))
+  @ApiResponse(respostaErro(401, 'Sessão inválida ou expirada.'))
   trocarSenha(@UsuarioAtual() usuario: UsuarioAutenticado, @Body() dto: TrocarSenhaDto): Promise<void> {
     return this.auth.trocarSenha(usuario, dto.currentPassword, dto.newPassword);
   }

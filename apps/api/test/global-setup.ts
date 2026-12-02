@@ -3,6 +3,28 @@ import { config } from 'dotenv';
 import path from 'path';
 import { Client } from 'pg';
 
+export function nomeDoBanco(databaseUrl: string): string {
+  let url: URL;
+  try {
+    url = new URL(databaseUrl);
+  } catch {
+    throw new Error('DATABASE_URL inválida para o e2e.');
+  }
+  const nome = decodeURIComponent(url.pathname.replace(/^\//, '').split('/')[0] ?? '');
+  if (!nome) {
+    throw new Error('DATABASE_URL sem nome de banco para o e2e.');
+  }
+  return nome;
+}
+
+export function afirmarBancoDeTeste(databaseUrl: string): string {
+  const nome = nomeDoBanco(databaseUrl);
+  if (!nome.endsWith('_test')) {
+    throw new Error(`Recusando prisma migrate reset: o banco "${nome}" não termina em _test.`);
+  }
+  return nome;
+}
+
 export default async function globalSetup(): Promise<void> {
   config({ path: path.resolve(process.cwd(), '.env.test') });
   const databaseUrl = process.env.DATABASE_URL;
@@ -10,8 +32,8 @@ export default async function globalSetup(): Promise<void> {
     throw new Error('DATABASE_URL ausente para o e2e.');
   }
 
-  const url = new URL(databaseUrl);
-  const nomeBanco = decodeURIComponent(url.pathname.replace(/^\//, ''));
+  const nomeBanco = afirmarBancoDeTeste(databaseUrl);
+  console.log(`e2e: banco ${nomeBanco} termina em _test; executando prisma migrate reset`);
   const admin = new URL(databaseUrl);
   admin.pathname = '/postgres';
   const cliente = new Client({ connectionString: admin.toString() });
