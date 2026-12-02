@@ -13,6 +13,8 @@
     "test:cov": "NODE_OPTIONS='--experimental-require-module' jest --config jest.config.cjs --coverage",
     "test:e2e": "NODE_OPTIONS='--experimental-require-module' jest --config ./test/jest-e2e.json --runInBand",
     "test:qa": "NODE_OPTIONS='--experimental-require-module' jest --config ./test/qa/jest-qa.json --runInBand",
+    "test:regressao": "NODE_OPTIONS='--experimental-require-module' jest --config ./test/qa/jest-regressao.json --runInBand",
+    "test:regressao:estrito": "QA_REGRESSAO_ESTRITO=1 NODE_OPTIONS='--experimental-require-module' jest --config ./test/qa/jest-regressao.json --runInBand",
     "seed": "prisma db seed",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
