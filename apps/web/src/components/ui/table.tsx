@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import type { ReactNode } from "react";
 
 export type Column<T> = {
@@ -5,6 +6,13 @@ export type Column<T> = {
   header: string;
   cell: (row: T) => ReactNode;
   mobile?: "row" | "stack";
+  sortKey?: string;
+};
+
+export type TableSort = {
+  sort: string;
+  order: "asc" | "desc";
+  onSort: (sortKey: string) => void;
 };
 
 export function Table<T>({
@@ -13,12 +21,14 @@ export function Table<T>({
   rowKey,
   caption,
   empty,
+  sort,
 }: {
   columns: Column<T>[];
   data: T[];
   rowKey: (row: T) => string;
   caption: string;
   empty: string;
+  sort?: TableSort;
 }) {
   return (
     <div>
@@ -27,11 +37,37 @@ export function Table<T>({
           <caption className="sr-only">{caption}</caption>
           <thead className="bg-surface-muted text-foreground">
             <tr>
-              {columns.map((column) => (
-                <th key={column.key} scope="col" className="px-4 py-3 font-semibold">
-                  {column.header}
-                </th>
-              ))}
+              {columns.map((column) => {
+                const active = Boolean(sort && column.sortKey && sort.sort === column.sortKey);
+                const ariaSort = column.sortKey ? (active ? (sort?.order === "asc" ? "ascending" : "descending") : "none") : undefined;
+                return (
+                  <th key={column.key} scope="col" aria-sort={ariaSort} className="px-4 py-3 font-semibold">
+                    {sort && column.sortKey ? (
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 rounded-md font-semibold"
+                        onClick={() => sort.onSort(column.sortKey as string)}
+                      >
+                        {column.header}
+                        {active ? (
+                          sort.order === "asc" ? (
+                            <ArrowUp className="size-3.5" aria-hidden="true" />
+                          ) : (
+                            <ArrowDown className="size-3.5" aria-hidden="true" />
+                          )
+                        ) : (
+                          <ArrowUpDown className="size-3.5 text-muted" aria-hidden="true" />
+                        )}
+                        <span className="sr-only">
+                          {active && sort.order === "asc" ? ", ordenado crescente" : active ? ", ordenado decrescente" : ", ordenar"}
+                        </span>
+                      </button>
+                    ) : (
+                      column.header
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>

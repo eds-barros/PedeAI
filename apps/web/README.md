@@ -18,7 +18,8 @@ O `pnpm --filter web dev` sobe em [http://localhost:3001](http://localhost:3001)
 | Variável | Exemplo | Função |
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:3000/api/v1` | Base da API **com** o prefixo `/api/v1`, sem barra no final. |
-| `NEXT_PUBLIC_API_MOCK` | `false` | `true` inicia o MSW no navegador e dispensa a API. O padrão é a API real. |
+| `NEXT_PUBLIC_API_MOCK` | `false` | `true` inicia o MSW no navegador e dispensa a API. O padrão é a API real. Com `true`, a seção Cadastros aparece. |
+| `NEXT_PUBLIC_CADASTROS_VISIBLE` | `false` | `true` mostra Categorias, Produtos, Áreas e mesas, Clientes, Fornecedores, Formas de pagamento e Setores mesmo com a API real. Sem esta flag e sem o mock, a seção fica escondida: o backend ainda não tem essas rotas. |
 
 O `pnpm --filter web dev` sobe na porta **3001**. A API ocupa a 3000 e o `CORS_ORIGIN` dela é `http://localhost:3001`. Swagger: `http://localhost:3000/api/docs`. A autenticação vai no header `Authorization`, não em cookie.
 
@@ -46,6 +47,8 @@ A lanchonete tem o mesmo conjunto (`admin.lanchonete@pedeai.local` / `Lanchonete
 A senha precisa ter de 8 a 72 caracteres, com letra e número (só ASCII, como a API).
 
 PDV, KDS, cardápio, pedidos e relatórios existem no catálogo, mas ficam fora do menu enquanto `UNRELEASED_MODULES_VISIBLE` em `src/lib/permissions.ts` for `false`.
+
+Os cadastros da Sprint 2 (categorias, produtos, áreas e mesas, clientes, fornecedores, formas de pagamento e setores) funcionam no mock. Com a API real ficam fora do menu até `NEXT_PUBLIC_CADASTROS_VISIBLE=true`. Cada item ainda depende da permissão devolvida por `GET /me`.
 
 No mock, o token `demo-reset` redefine a senha do admin da pizzaria: [http://localhost:3001/redefinir-senha?token=demo-reset](http://localhost:3001/redefinir-senha?token=demo-reset). Na API real o link sai no log do processo em `apps/api` (`APP_URL` + `/redefinir-senha?token=`). O “esqueci minha senha” sempre mostra a mesma frase.
 

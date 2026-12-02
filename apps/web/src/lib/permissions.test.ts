@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CADASTROS_VISIBLE,
   canAccessPath,
   canManageUsers,
   hasPermission,
@@ -55,10 +56,73 @@ describe("permissões", () => {
     expect(permissionsForRole("CAIXA")).toEqual([
       "empresa:ler",
       "produtos:ler",
+      "mesas:ler",
+      "clientes:ler",
+      "clientes:gerenciar",
+      "pagamentos:ler",
       "pedidos:ler",
       "pedidos:gerenciar",
       "pdv:operar",
       "caixa:operar",
     ]);
+  });
+
+  it("mostra a seção Cadastros conforme o papel quando a flag está ligada", () => {
+    const visible = { cadastros: true as const };
+    expect(CADASTROS_VISIBLE).toBe(false);
+    expect(navItemsFor("ADMIN").some((item) => item.href.startsWith("/cadastros"))).toBe(false);
+    expect(navItemsFor("ADMIN", null, visible).map((item) => item.href)).toEqual([
+      "/",
+      "/cadastros/categorias",
+      "/cadastros/produtos",
+      "/cadastros/areas",
+      "/cadastros/clientes",
+      "/cadastros/fornecedores",
+      "/cadastros/formas-pagamento",
+      "/cadastros/setores",
+      "/usuarios",
+    ]);
+    expect(permissionsForRole("ADMIN")).toHaveLength(21);
+    expect(navItemsFor("GERENTE", null, visible).map((item) => item.href)).toEqual(
+      navItemsFor("ADMIN", null, visible).map((item) => item.href),
+    );
+    expect(navItemsFor("CAIXA", null, visible).map((item) => item.href)).toEqual([
+      "/",
+      "/cadastros/categorias",
+      "/cadastros/produtos",
+      "/cadastros/areas",
+      "/cadastros/clientes",
+      "/cadastros/formas-pagamento",
+      "/cadastros/setores",
+    ]);
+    expect(navItemsFor("GARCOM", null, visible).map((item) => item.href)).toEqual([
+      "/",
+      "/cadastros/categorias",
+      "/cadastros/produtos",
+      "/cadastros/areas",
+      "/cadastros/clientes",
+      "/cadastros/setores",
+    ]);
+    expect(navItemsFor("COZINHA", null, visible).map((item) => item.href)).toEqual([
+      "/",
+      "/cadastros/categorias",
+      "/cadastros/produtos",
+      "/cadastros/setores",
+    ]);
+    expect(hasPermission(null, "produtos:gerenciar", "GERENTE")).toBe(true);
+    expect(hasPermission(null, "produtos:gerenciar", "CAIXA")).toBe(false);
+    expect(hasPermission(null, "clientes:gerenciar", "CAIXA")).toBe(true);
+    expect(hasPermission(null, "clientes:gerenciar", "GARCOM")).toBe(false);
+    expect(hasPermission(null, "fornecedores:ler", "GERENTE")).toBe(true);
+    expect(hasPermission(null, "fornecedores:ler", "CAIXA")).toBe(false);
+    expect(hasPermission(null, "pagamentos:ler", "CAIXA")).toBe(true);
+    expect(hasPermission(null, "pagamentos:gerenciar", "CAIXA")).toBe(false);
+    expect(hasPermission(null, "pagamentos:ler", "GARCOM")).toBe(false);
+    expect(hasPermission(null, "mesas:ler", "COZINHA")).toBe(false);
+    expect(hasPermission(null, "mesas:gerenciar", "GERENTE")).toBe(true);
+    expect(canAccessPath("COZINHA", "/cadastros/clientes", null, visible)).toBe(false);
+    expect(canAccessPath("ADMIN", "/cadastros/produtos")).toBe(false);
+    expect(canAccessPath("ADMIN", "/cadastros/fornecedores", ["produtos:ler"], visible)).toBe(false);
+    expect(canAccessPath("CAIXA", "/cadastros/produtos", null, visible)).toBe(true);
   });
 });
