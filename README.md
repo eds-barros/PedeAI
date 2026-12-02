@@ -51,7 +51,7 @@ Variáveis do web, em [apps/web/.env.example](apps/web/.env.example):
 
 | Variável | Exemplo | Função |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:3000/api/v1` | Base da API com o prefixo `/api/v1`, sem barra no final. Se a variável faltar, o código usa `http://localhost:3333/api/v1`. |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:3000/api/v1` | Base da API com o prefixo `/api/v1`, sem barra no final. Se a variável faltar, `apps/web/src/lib/env.ts` usa `http://localhost:3000/api/v1`. |
 | `NEXT_PUBLIC_API_MOCK` | `false` | `true` liga o mock e dispensa a API. |
 
 PDV, KDS, cardápio, pedidos e relatórios têm página, mas ficam fora do menu enquanto `UNRELEASED_MODULES_VISIBLE` em `apps/web/src/lib/permissions.ts` for `false`. Essas páginas são placeholder. Não há rota HTTP de pedido, caixa ou KDS na API.

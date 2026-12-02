@@ -1,0 +1,2 @@
+# Overrides locais. O Next lê estes arquivos antes de `.env.development` e `.env`.
+.env*.local
