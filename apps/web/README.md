@@ -17,10 +17,32 @@ O `pnpm --filter web dev` sobe em [http://localhost:3001](http://localhost:3001)
 
 | Variável | Exemplo | Função |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:3000/api/v1` | Base da API **com** o prefixo `/api/v1`, sem barra no final. |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:3000/api/v1` | Base da API **com** o prefixo `/api/v1`, sem barra no final. Se faltar, `src/lib/env.ts` usa `http://localhost:3000/api/v1`. |
 | `NEXT_PUBLIC_API_MOCK` | `false` | `true` inicia o MSW no navegador e dispensa a API. O padrão é a API real. |
 
 O `pnpm --filter web dev` sobe na porta **3001**. A API ocupa a 3000 e o `CORS_ORIGIN` dela é `http://localhost:3001`. Swagger: `http://localhost:3000/api/docs`. A autenticação vai no header `Authorization`, não em cookie.
+
+## Trocar a porta da API
+
+O `.env.development` versionado não define `NEXT_PUBLIC_API_URL`. Esse arquivo tem prioridade sobre o `.env`: uma URL fixa nele fazia o web ignorar a porta de quem sobe a API em outro lugar, e a tela respondia «Não foi possível falar com o servidor.».
+
+Para outra porta, crie um arquivo local. O `apps/web/.gitignore` ignora `.env*.local`:
+
+```bash
+# apps/web/.env.local
+# ou, só no next dev, apps/web/.env.development.local
+NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
+```
+
+O Next procura a variável nesta ordem e para na primeira que existir. No `next dev`, `NODE_ENV` é `development`. No `next build` e no `next start`, é `production` (aí `.env.development` e `.env.development.local` não entram; valem `.env.production.local`, `.env.local`, `.env.production` e `.env`).
+
+1. `process.env` (já exportada no shell)
+2. `.env.$(NODE_ENV).local` — por exemplo `.env.development.local`
+3. `.env.local` (não entra quando `NODE_ENV` é `test`)
+4. `.env.$(NODE_ENV)` — por exemplo `.env.development`
+5. `.env`
+
+`.env.development.local` e `.env.local` ganham do `.env` e do `.env.development`. Reinicie o `next dev` depois de mudar `NEXT_PUBLIC_*`: o valor entra no bundle do browser na subida. O modelo comentado está em [`.env.example`](.env.example).
 
 ## Contas
 
@@ -30,7 +52,7 @@ São as do seed da API (`apps/api/prisma/seed.ts`). A API real escuta em `http:/
 pnpm --filter web dev
 ```
 
-`NEXT_PUBLIC_API_MOCK` fica `false` por padrão. Para o modo sem backend, use `NEXT_PUBLIC_API_MOCK=true`.
+`NEXT_PUBLIC_API_MOCK` fica `false` por padrão. O `.env.development` versionado também grava `false`, então um `true` no `.env` não liga o mock. Para o modo sem backend, exporte `NEXT_PUBLIC_API_MOCK=true` no shell ou grave em `.env.local` / `.env.development.local`.
 
 | E-mail | Senha | Papel |
 | --- | --- | --- |
