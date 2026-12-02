@@ -6,12 +6,19 @@ import {
   BookOpen,
   ChefHat,
   ClipboardList,
+  Contact,
   House,
   KeyRound,
+  LayoutGrid,
   LogOut,
   Menu as MenuIcon,
   Monitor,
+  Printer,
+  Tags,
+  Truck,
   Users,
+  UtensilsCrossed,
+  Wallet,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -26,7 +33,7 @@ import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/auth-context";
 import { cn } from "@/lib/cn";
-import { canAccessPath, isNavActive, navItemsFor, ROLE_LABEL } from "@/lib/permissions";
+import { canAccessPath, isNavActive, NAV_SECTION_LABEL, navItemsFor, ROLE_LABEL, type RouteDefinition } from "@/lib/permissions";
 
 const ICONS: Record<string, ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
   inicio: House,
@@ -35,6 +42,13 @@ const ICONS: Record<string, ComponentType<{ className?: string; "aria-hidden"?: 
   cardapio: BookOpen,
   pedidos: ClipboardList,
   relatorios: BarChart3,
+  categorias: Tags,
+  produtos: UtensilsCrossed,
+  areas: LayoutGrid,
+  clientes: Contact,
+  fornecedores: Truck,
+  "formas-pagamento": Wallet,
+  setores: Printer,
   usuarios: Users,
 };
 
@@ -72,6 +86,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
+function groupNav(items: RouteDefinition[]) {
+  const groups: { key: string; label?: string; items: RouteDefinition[] }[] = [];
+  for (const item of items) {
+    const last = groups[groups.length - 1];
+    if (!last || last.items[0]?.section !== item.section) {
+      groups.push({
+        key: `${item.section ?? "principal"}-${groups.length}`,
+        label: item.section ? NAV_SECTION_LABEL[item.section] : undefined,
+        items: [item],
+      });
+    } else last.items.push(item);
+  }
+  return groups;
+}
+
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const { role, permissions } = useAuth();
   const pathname = usePathname();
@@ -84,28 +113,37 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
           <Logo />
         </Link>
       </div>
-      <nav aria-label="Principal" className="flex flex-1 flex-col gap-1 px-3">
-        {items.map((item) => {
-          const Icon = ICONS[item.id] ?? House;
-          const active = isNavActive(item.href, pathname);
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              onClick={onNavigate}
-              className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium",
-                active ? "bg-nav-active text-nav-active-foreground" : "text-foreground hover:bg-surface-muted",
-              )}
-            >
-              <Icon className="size-4" aria-hidden />
-              {item.label}
-            </Link>
-          );
-        })}
+      <nav aria-label="Principal" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-4">
+        {groupNav(items).map((group) => (
+          <div key={group.key} className="grid gap-1" role={group.label ? "group" : undefined} aria-labelledby={group.label ? `nav-${group.key}` : undefined}>
+            {group.label ? (
+              <p id={`nav-${group.key}`} className="px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-muted uppercase">
+                {group.label}
+              </p>
+            ) : null}
+            {group.items.map((item) => {
+              const Icon = ICONS[item.id] ?? House;
+              const active = isNavActive(item.href, pathname);
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={onNavigate}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium",
+                    active ? "bg-nav-active text-nav-active-foreground" : "text-foreground hover:bg-surface-muted",
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
-      <p className="px-4 py-4 text-xs text-muted">Praça · sprint 1</p>
+      <p className="px-4 py-4 text-xs text-muted">Praça · sprint 2</p>
     </div>
   );
 }

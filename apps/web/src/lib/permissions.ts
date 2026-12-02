@@ -3,8 +3,14 @@
  * O menu e as ações usam a lista vinda do GET /me.
  * Se ela não vier, a matriz por papel abaixo serve de fallback.
  *
- * Módulos sem API nesta sprint ficam fora do menu enquanto
+ * PDV, KDS, cardápio, pedidos e relatórios ficam fora do menu enquanto
  * UNRELEASED_MODULES_VISIBLE for false.
+ *
+ * A Sprint 2 soma 8 permissões ao catálogo (21 no total). Categorias,
+ * setores, adicionais, produtos e o CSV usam produtos:ler / produtos:gerenciar.
+ * Áreas e mesas usam mesas. Clientes, fornecedores e pagamentos têm par
+ * próprio. O fallback e o GET /me do mock já incluem as novas. Com a API
+ * real, a seção fica escondida até NEXT_PUBLIC_CADASTROS_VISIBLE.
  */
 
 export const ROLES = ["ADMIN", "GERENTE", "CAIXA", "GARCOM", "COZINHA"] as const;
@@ -27,6 +33,14 @@ export const API_PERMISSIONS = [
   "papeis:ler",
   "produtos:ler",
   "produtos:gerenciar",
+  "mesas:ler",
+  "mesas:gerenciar",
+  "clientes:ler",
+  "clientes:gerenciar",
+  "fornecedores:ler",
+  "fornecedores:gerenciar",
+  "pagamentos:ler",
+  "pagamentos:gerenciar",
   "pedidos:ler",
   "pedidos:gerenciar",
   "pdv:operar",
@@ -37,18 +51,41 @@ export const API_PERMISSIONS = [
 
 export type ApiPermission = (typeof API_PERMISSIONS)[number];
 
-export type UnreleasedModule = "produtos" | "pedidos" | "pdv" | "caixa" | "cozinha" | "relatorios";
+export type UnreleasedModule = "produtos" | "pedidos" | "pdv" | "caixa" | "cozinha" | "relatorios" | "cadastros";
 
 /** Ligue para mostrar PDV, KDS, cardápio, pedidos e relatórios. */
 export const UNRELEASED_MODULES_VISIBLE = false;
+
+/**
+ * Cadastros da Sprint 2. Ligados no modo mock. Com a API real, ficam
+ * escondidos até `NEXT_PUBLIC_CADASTROS_VISIBLE=true`.
+ */
+export const CADASTROS_VISIBLE =
+  process.env.NEXT_PUBLIC_API_MOCK === "true" || process.env.NEXT_PUBLIC_CADASTROS_VISIBLE === "true";
+
+export type ModuleVisibility = {
+  cadastros?: boolean;
+  unreleased?: boolean;
+};
 
 const ALL_PERMISSIONS: readonly ApiPermission[] = API_PERMISSIONS;
 
 const ROLE_PERMISSIONS: Record<Role, readonly ApiPermission[]> = {
   ADMIN: ALL_PERMISSIONS,
   GERENTE: ALL_PERMISSIONS.filter((item) => item !== "empresa:editar" && item !== "usuarios:gerenciar"),
-  CAIXA: ["empresa:ler", "produtos:ler", "pedidos:ler", "pedidos:gerenciar", "pdv:operar", "caixa:operar"],
-  GARCOM: ["empresa:ler", "produtos:ler", "pedidos:ler", "pedidos:gerenciar"],
+  CAIXA: [
+    "empresa:ler",
+    "produtos:ler",
+    "mesas:ler",
+    "clientes:ler",
+    "clientes:gerenciar",
+    "pagamentos:ler",
+    "pedidos:ler",
+    "pedidos:gerenciar",
+    "pdv:operar",
+    "caixa:operar",
+  ],
+  GARCOM: ["empresa:ler", "produtos:ler", "mesas:ler", "clientes:ler", "pedidos:ler", "pedidos:gerenciar"],
   COZINHA: ["empresa:ler", "produtos:ler", "pedidos:ler", "cozinha:operar"],
 };
 
@@ -66,6 +103,12 @@ export function hasPermission(
   return false;
 }
 
+export type NavSection = "cadastros";
+
+export const NAV_SECTION_LABEL: Record<NavSection, string> = {
+  cadastros: "Cadastros",
+};
+
 export type RouteDefinition = {
   id: string;
   href: string;
@@ -73,6 +116,7 @@ export type RouteDefinition = {
   description: string;
   permission: ApiPermission | null;
   module?: UnreleasedModule;
+  section?: NavSection;
   nav: boolean;
 };
 
@@ -131,6 +175,76 @@ export const ROUTES: readonly RouteDefinition[] = [
     nav: true,
   },
   {
+    id: "categorias",
+    href: "/cadastros/categorias",
+    label: "Categorias",
+    description: "Grupos do cardápio, como pizzas, bebidas e sobremesas.",
+    permission: "produtos:ler",
+    module: "cadastros",
+    section: "cadastros",
+    nav: true,
+  },
+  {
+    id: "produtos",
+    href: "/cadastros/produtos",
+    label: "Produtos",
+    description: "Itens vendidos, com preço, categoria, setor e adicionais.",
+    permission: "produtos:ler",
+    module: "cadastros",
+    section: "cadastros",
+    nav: true,
+  },
+  {
+    id: "areas",
+    href: "/cadastros/areas",
+    label: "Áreas e mesas",
+    description: "Salão, varanda e as mesas de cada área.",
+    permission: "mesas:ler",
+    module: "cadastros",
+    section: "cadastros",
+    nav: true,
+  },
+  {
+    id: "clientes",
+    href: "/cadastros/clientes",
+    label: "Clientes",
+    description: "Pessoas atendidas pela casa.",
+    permission: "clientes:ler",
+    module: "cadastros",
+    section: "cadastros",
+    nav: true,
+  },
+  {
+    id: "fornecedores",
+    href: "/cadastros/fornecedores",
+    label: "Fornecedores",
+    description: "Quem vende insumos para a empresa.",
+    permission: "fornecedores:ler",
+    module: "cadastros",
+    section: "cadastros",
+    nav: true,
+  },
+  {
+    id: "formas-pagamento",
+    href: "/cadastros/formas-pagamento",
+    label: "Formas de pagamento",
+    description: "Dinheiro, Pix, cartões e vales aceitos no caixa.",
+    permission: "pagamentos:ler",
+    module: "cadastros",
+    section: "cadastros",
+    nav: true,
+  },
+  {
+    id: "setores",
+    href: "/cadastros/setores",
+    label: "Setores de produção",
+    description: "Praças que preparam os pedidos, como forno e bar.",
+    permission: "produtos:ler",
+    module: "cadastros",
+    section: "cadastros",
+    nav: true,
+  },
+  {
     id: "usuarios",
     href: "/usuarios",
     label: "Usuários",
@@ -160,9 +274,10 @@ export function isRole(value: string): value is Role {
   return (ROLES as readonly string[]).includes(value);
 }
 
-export function isModuleVisible(module?: UnreleasedModule) {
+export function isModuleVisible(module?: UnreleasedModule, visibility?: ModuleVisibility) {
   if (!module) return true;
-  return UNRELEASED_MODULES_VISIBLE;
+  if (module === "cadastros") return visibility?.cadastros ?? CADASTROS_VISIBLE;
+  return visibility?.unreleased ?? UNRELEASED_MODULES_VISIBLE;
 }
 
 export function matchRoute(pathname: string) {
@@ -178,8 +293,9 @@ export function canSeeRoute(
   route: RouteDefinition,
   role: Role | null,
   permissions?: readonly string[] | null,
+  visibility?: ModuleVisibility,
 ) {
-  if (!isModuleVisible(route.module)) return false;
+  if (!isModuleVisible(route.module, visibility)) return false;
   if (!route.permission) return role !== null || Boolean(permissions && permissions.length > 0);
   return hasPermission(permissions, route.permission, role);
 }
@@ -188,15 +304,20 @@ export function canAccessPath(
   role: Role | null,
   pathname: string,
   permissions?: readonly string[] | null,
+  visibility?: ModuleVisibility,
 ) {
   if (pathname === "/selecionar-empresa" || pathname === "/acesso-negado") return true;
   const route = matchRoute(pathname);
   if (!route) return true;
-  return canSeeRoute(route, role, permissions);
+  return canSeeRoute(route, role, permissions, visibility);
 }
 
-export function navItemsFor(role: Role | null, permissions?: readonly string[] | null) {
-  return NAV_ITEMS.filter((item) => canSeeRoute(item, role, permissions));
+export function navItemsFor(
+  role: Role | null,
+  permissions?: readonly string[] | null,
+  visibility?: ModuleVisibility,
+) {
+  return NAV_ITEMS.filter((item) => canSeeRoute(item, role, permissions, visibility));
 }
 
 export function isNavActive(href: string, pathname: string) {

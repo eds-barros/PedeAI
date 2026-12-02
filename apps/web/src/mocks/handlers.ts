@@ -18,6 +18,7 @@ import {
 import { companies, memberships, users, type DbUser, type Membership } from "@/mocks/data";
 import { DEMO_RESET_TOKEN } from "@/mocks/demo-accounts";
 import { passwordError } from "@/lib/validation";
+import { catalogHandlers } from "@/mocks/catalog-handlers";
 
 type FieldError = { field: string; message: string };
 
@@ -487,4 +488,5 @@ export const handlers = [
     found.membership.updatedAt = nowIso();
     return HttpResponse.json(companyUser(found.user, found.membership));
   }),
+  ...catalogHandlers,
 ];
