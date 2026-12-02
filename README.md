@@ -1,35 +1,62 @@
 # PedeAI
 
-Repositório: [eds-barros/PedeAI](https://github.com/eds-barros/PedeAI). A descrição cadastrada no GitHub é «Sistema de Restaurantee em Geral».
+SaaS multi-empresa para lanchonetes e restaurantes (PDV, KDS e painel).
 
-A Sprint 1 (autenticação, multiempresa, usuários e seed) está na API NestJS em `apps/api`, no [PR #3](https://github.com/eds-barros/PedeAI/pull/3), commit `af64bab`. Este README foi conferido nessa árvore.
+Monorepo pnpm (Node.js 22 ou mais, pnpm 10.33.4):
 
-## Como subir, semear, entrar e testar
+- `apps/web` — frontend Next.js desta sprint. Detalhe em [apps/web/README.md](apps/web/README.md).
+- `apps/api` — API NestJS (Fastify, Prisma, PostgreSQL). Detalhe em [apps/api/README.md](apps/api/README.md).
 
-Na raiz do repositório, o arquivo é `docker-compose.yml`. O serviço `api` faz build de `./apps/api`.
+Contrato que o frontend usa: [docs/api-contract-frontend.md](docs/api-contract-frontend.md). Tokens visuais (Praça): [docs/design-system-praca.md](docs/design-system-praca.md). Arquitetura, status e Swagger: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/STATUS.md](docs/STATUS.md), [docs/API.md](docs/API.md).
+
+## Subir só a API
+
+Na raiz, o arquivo é `docker-compose.yml`. Sem profile, sobem o Postgres e a API. O serviço `web` fica de fora.
 
 ```bash
 docker compose up --build
 ```
 
-O Compose sobe:
-
 | Serviço | O que faz |
 | --- | --- |
 | `postgres` | Postgres 16. Usuário, senha e banco `pedeai`. Porta 5432. |
-| `api` | Na subida: `prisma migrate deploy`, depois `prisma db seed` porque `SEED_ON_START=true`, depois a API na porta 3000. |
+| `api` | Build de `./apps/api`. Na subida: `prisma migrate deploy`, depois `prisma db seed` porque `SEED_ON_START=true`, depois a API na porta 3000. |
 
 Swagger: [http://localhost:3000/api/docs](http://localhost:3000/api/docs)
 
 Saúde: `GET http://localhost:3000/api/v1/health` devolve `{"status":"ok"}`.
 
-O frontend só entra com o profile `web` (`apps/web`, porta 3001). Essa pasta não está no commit conferido.
+## Subir API e web
+
+O profile `web` inclui o serviço `web` (build de `./apps/web`). O container escuta na porta 3000 e o Compose publica no host em **3001**. `NEXT_PUBLIC_API_URL` é gravado na imagem como `http://localhost:3000/api/v1`.
 
 ```bash
 docker compose --profile web up --build
 ```
 
-### Sem o container da API
+O navegador abre [http://localhost:3001](http://localhost:3001). A API continua em [http://localhost:3000](http://localhost:3000).
+
+## Web em desenvolvimento, sem o container do frontend
+
+Na raiz:
+
+```bash
+pnpm install
+pnpm --filter web dev
+```
+
+O `dev` sobe o web em [http://localhost:3001](http://localhost:3001) falando com a API em `http://localhost:3000/api/v1`. O `CORS_ORIGIN` da API é `http://localhost:3001`. Para rodar sem a API, defina `NEXT_PUBLIC_API_MOCK=true` (o MSW no navegador). O padrão é a API real.
+
+Variáveis do web, em [apps/web/.env.example](apps/web/.env.example):
+
+| Variável | Exemplo | Função |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:3000/api/v1` | Base da API com o prefixo `/api/v1`, sem barra no final. Se a variável faltar, o código usa `http://localhost:3333/api/v1`. |
+| `NEXT_PUBLIC_API_MOCK` | `false` | `true` liga o mock e dispensa a API. |
+
+PDV, KDS, cardápio, pedidos e relatórios têm página, mas ficam fora do menu enquanto `UNRELEASED_MODULES_VISIBLE` em `apps/web/src/lib/permissions.ts` for `false`. Essas páginas são placeholder. Não há rota HTTP de pedido, caixa ou KDS na API.
+
+## API sem o container
 
 Com o Postgres no ar:
 
@@ -38,7 +65,7 @@ cd apps/api
 cp .env.example .env
 ```
 
-Aponte `DATABASE_URL` para o banco. Contra o Postgres do Compose, na máquina host:
+Contra o Postgres do Compose, na máquina host, `DATABASE_URL` fica:
 
 ```text
 postgresql://pedeai:pedeai@localhost:5432/pedeai?schema=public
@@ -53,11 +80,13 @@ npm run seed
 npm run start:dev
 ```
 
-O seed recusa `NODE_ENV=production`. É idempotente (upsert por slug, e-mail e vínculo).
+O seed recusa `NODE_ENV=production`. É idempotente.
 
-### Credenciais do seed
+O arquivo que o Nest lê é `apps/api/.env`. [apps/api/.env.example](apps/api/.env.example) é a lista que prevalece (inclui `SEED_ON_START`, lida só pelo CMD do Dockerfile). Não há `.env.example` na raiz: seria cópia desse arquivo. O Compose não lê o exemplo; ele injeta as variáveis do serviço `api`.
 
-Copiadas de `apps/api/prisma/seed.ts`. Cada papel existe nas duas empresas. O usuário `multi@pedeai.local` tem um vínculo a mais: garçom na pizzaria (empresa ativa) e gerente na lanchonete.
+## Credenciais do seed
+
+Copiadas de `apps/api/prisma/seed.ts`. Cada papel existe nas duas empresas. `multi@pedeai.local` entra como garçom na pizzaria (empresa ativa) e gerente na lanchonete.
 
 | Empresa | Papel | E-mail | Senha |
 | --- | --- | --- | --- |
@@ -73,8 +102,6 @@ Copiadas de `apps/api/prisma/seed.ts`. Cada papel existe nas duas empresas. O us
 | Lanchonete do Zé | COZINHA | cozinha.lanchonete@pedeai.local | LanchoneteCozinha1 |
 | Pizzaria (GARCOM) e Lanchonete (GERENTE) | os dois | multi@pedeai.local | MultiEmpresa1 |
 
-Na conferência de 25/11/2026, os onze logins responderam HTTP 200 no commit `af64bab`.
-
 ### Login
 
 ```bash
@@ -85,95 +112,58 @@ curl -sS -X POST http://localhost:3000/api/v1/auth/login \
 
 A resposta traz `accessToken`, `refreshToken`, `user`, `companies` e `activeCompanyId`. Senha errada devolve 401 com a mensagem «E-mail ou senha inválidos.»
 
-### Testes
+No mock do web, o token `demo-reset` redefine a senha do admin da pizzaria em [http://localhost:3001/redefinir-senha?token=demo-reset](http://localhost:3001/redefinir-senha?token=demo-reset). Na API real o link sai no log do processo (`APP_URL` + `/redefinir-senha?token=`).
+
+## Testes
+
+API, dentro de `apps/api`:
 
 ```bash
 cd apps/api
 npm test
 npm run test:cov
 npm run test:e2e
+npm run test:qa
 npm run build
 ```
 
-`npm test` roda os unitários. `test:cov` exige 70% de branches, funções, linhas e statements em `src/modules/auth`, `empresas`, `usuarios`, `papeis` e `src/common/tenant`.
+`npm test` são os unitários. `test:cov` exige 70% em `src/modules/auth`, `empresas`, `usuarios`, `papeis` e `src/common/tenant`.
 
-O e2e lê `apps/api/.env.test` (banco `pedeai_test` em `127.0.0.1:5432`, usuário e senha `pedeai`). O `globalSetup` cria esse banco se faltar e executa `npx prisma migrate reset --force`. Cada arquivo trunca as tabelas antes de rodar. Esse reset apaga os dados de `pedeai_test`. Não aponta para o banco `pedeai` do Compose.
+`npm run test:e2e` e `npm run test:qa` usam o `globalSetup` de `apps/api/test/global-setup.ts`. Ele lê `apps/api/.env.test` (banco `pedeai_test` em `127.0.0.1:5432`, usuário e senha `pedeai`), cria o banco se faltar e só então roda `prisma migrate reset --force`. O reset é recusado se o nome do banco não terminar em `_test`. Cada arquivo trunca as tabelas antes de rodar. O QA está em `apps/api/test/qa` e não substitui `npm test` nem `npm run test:e2e`. O processo de QA fixa `LOGIN_MAX_FALHAS_EMAIL=5`, `LOGIN_MAX_FALHAS_IP=20` e `LOGIN_JANELA_MIN=15`. Passo a passo: [apps/api/test/qa/README.md](apps/api/test/qa/README.md).
 
-Conferência neste ambiente: `npm test` passou (11 suítes, 62 testes) e `npm run build` passou. O e2e parou no `globalSetup`: o Prisma recusou o `migrate reset` porque o comando partiu de um agente, antes de apagar qualquer dado. A suíte em si não chegou a rodar aqui.
+Web, na raiz:
 
-## Visão geral
-
-A API usa prefixo `/api/v1`. O login devolve JWT de acesso (15 minutos) e um refresh opaco (7 dias, só o hash no banco). O access carrega `sub`, `empresaId`, `papel`, `jti` e `sid`. Consultas de empresa e de usuário filtram pela empresa do token.
-
-Papéis: `ADMIN`, `GERENTE`, `CAIXA`, `GARCOM`, `COZINHA`. Admin gerencia usuários. Gerente lista e consulta.
-
-Há tabelas de categoria, produto, pedido e caixa. O seed grava cardápio. Essas áreas não têm rota HTTP nesta sprint.
+```bash
+pnpm --filter web lint
+pnpm --filter web typecheck
+pnpm --filter web test
+pnpm --filter web build
+```
 
 ## Stack
 
-NestJS 11, Fastify, Prisma 6.19, PostgreSQL 16, `@nestjs/swagger` 11, JWT, bcrypt. Pacote npm: `@pedeai/api`.
+API: NestJS 11, Fastify, Prisma 6.19, PostgreSQL 16, JWT, bcrypt. Pacote `@pedeai/api`.
 
-## Estrutura de pastas
+Web: Next.js 16, React 19, TypeScript, Tailwind CSS 4. Pacote `web`.
 
-No commit `af64bab` do PR #3, mais os arquivos deste PR de documentação:
+## Estrutura
 
 ```
 .
-├── .env.example
-├── .gitignore
 ├── CONTRIBUTING.md
 ├── README.md
-├── docker-compose.yml          # PR #3
-├── pnpm-workspace.yaml         # apps/*
-├── apps/api/                   # Nest, Prisma, seed, Dockerfile
+├── docker-compose.yml
+├── package.json
+├── pnpm-workspace.yaml      # apps/*
+├── apps/api/                # API, Prisma, seed, testes e QA
+├── apps/web/                # frontend
 └── docs/
     ├── API.md
     ├── ARCHITECTURE.md
-    └── STATUS.md
+    ├── STATUS.md
+    ├── api-contract-frontend.md
+    └── design-system-praca.md
 ```
-
-`docker-compose.yml` e `apps/api` entram pelo PR #3. Este PR não copia esse código.
-
-## Pré-requisitos
-
-Docker com Compose, para o caminho `docker compose up --build`. Node.js 22 para rodar a API ou os testes na máquina (a imagem do Dockerfile é `node:22-alpine`).
-
-## Instalação
-
-```bash
-git clone https://github.com/eds-barros/PedeAI.git
-cd PedeAI
-```
-
-O `npm ci` fica dentro de `apps/api`, no passo sem Docker. O container instala as dependências sozinho.
-
-## Configuração do ambiente
-
-Lista comentada, uma variável por linha: [`.env.example`](.env.example) na raiz.
-
-Para subir sem o container da API, o arquivo que o processo lê é `apps/api/.env`, copiado de `apps/api/.env.example`. Esse arquivo do pacote prevalece. A raiz repete as chaves e acrescenta `SEED_ON_START`, que só o CMD do Dockerfile lê. O Compose não usa nenhum dos dois arquivos: ele injeta as variáveis do serviço `api`.
-
-Obrigatórias para o Nest: `DATABASE_URL`, `JWT_ACCESS_SECRET` (16 caracteres ou mais) e `CORS_ORIGIN`.
-
-## Banco
-
-A migration versionada é `apps/api/prisma/migrations/20261124210000_init`. No container ela roda sozinha. Na máquina: `npx prisma migrate deploy` dentro de `apps/api`.
-
-## Como executar
-
-| Modo | Comando |
-| --- | --- |
-| Compose (API + Postgres) | `docker compose up --build` na raiz |
-| Desenvolvimento na máquina | `cd apps/api && npm run start:dev` |
-| Produção no pacote | `npm run start:prod` depois do `npm run build`. O seed não roda com `NODE_ENV=production` |
-
-## Documentação da API
-
-[docs/API.md](docs/API.md). Swagger em `/api/docs`.
-
-## Arquitetura e status
-
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/STATUS.md](docs/STATUS.md).
 
 ## Contribuição
 

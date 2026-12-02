@@ -1,6 +1,6 @@
 # Status de implementação
 
-Inventário do código do PR #3 (`feature/sprint1-backend`, commit `af64bab`) em 25 de novembro de 2026. A API está em `apps/api`.
+Inventário do código na `main` depois dos PRs #2 (frontend), #3 (API) e #4 (QA), conferido em 2 de dezembro de 2026. A API está em `apps/api`. O frontend está em `apps/web`.
 
 | Capacidade | No código | Sobe na máquina local | Serviço ou credencial externa | Mock ou simulação |
 | --- | --- | --- | --- | --- |
@@ -15,10 +15,11 @@ Inventário do código do PR #3 (`feature/sprint1-backend`, commit `af64bab`) em
 | Isolamento por empresa | Sim. Consultas usam o `empresaId` do token | Coberto por testes do pacote | Não | Não |
 | Swagger em `/api/docs` | Sim (`@nestjs/swagger`) | UI ligada fora de `NODE_ENV=test` | Não | Não |
 | Testes unitários | Sim, `npm test` no pacote | 11 suítes, 62 testes, na conferência | Não | Não |
-| Testes e2e | Sim, `npm run test:e2e`. O `globalSetup` roda `prisma migrate reset --force` no banco `pedeai_test` de `.env.test` | Na conferência o Prisma interrompeu o reset antes de apagar dados (comando disparado por agente, sem consentimento explícito). A suíte não chegou a executar aqui | Não | Não |
-| Cobertura | Script `npm run test:cov` | Não faz parte do fluxo mínimo | Não | Não |
-| Frontend `apps/web` | Ausente neste commit. O Compose só tenta subir com `--profile web` | Não | Não | Não |
-| KDS | Ausente | Não | — | Não |
+| Testes e2e | Sim, `npm run test:e2e` em `apps/api` | O `globalSetup` só aceita `prisma migrate reset` se o banco terminar em `_test` (`.env.test` usa `pedeai_test`) | Não | Não |
+| Testes de QA | Sim, `npm run test:qa` em `apps/api` (`apps/api/test/qa`) | Mesmo Postgres de teste do e2e. O processo fixa os tetos de login em 5, 20 e 15 | Não | Não |
+| Cobertura | Script `npm run test:cov` | Limite de 70% nos módulos de auth, empresas, usuários, papéis e tenant | Não | Não |
+| Frontend `apps/web` | Sim. Next.js: login, seleção de empresa, usuários, troca de senha | `pnpm --filter web dev` na porta 3001, ou `docker compose --profile web up --build` | Não | MSW no navegador quando `NEXT_PUBLIC_API_MOCK=true` |
+| KDS, PDV, cardápio, pedidos, relatórios | Páginas placeholder em `apps/web`. Fora do menu enquanto `UNRELEASED_MODULES_VISIBLE` for `false`. Sem rota HTTP na API | A página abre se a URL for digitada; o menu não mostra | — | Não |
 | NFC-e / SEFAZ | Ausente | Não | — | Não |
 | SAT | Ausente | Não | — | Não |
 | TEF | Ausente | Não | — | Não |

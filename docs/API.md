@@ -1,6 +1,6 @@
 # API e Swagger
 
-Lido no PR #3, commit `af64bab`, e conferido no documento servido em `/api/docs-json`. Prefixo das rotas: `/api/v1`. Swagger UI: `http://localhost:3000/api/docs`. O documento JSON do Nest fica em `http://localhost:3000/api/docs-json` com a API no ar. Não há `docs/openapi.yaml` versionado; o gerador é o Swagger em memória, e a UI não sobe com `NODE_ENV=test`.
+Contrato lido em `apps/api` e conferido no documento servido em `/api/docs-json`. O frontend consome o mesmo prefixo; o contrato combinado com a UI está em [api-contract-frontend.md](api-contract-frontend.md). Prefixo das rotas: `/api/v1`. Swagger UI: `http://localhost:3000/api/docs`. O documento JSON do Nest fica em `http://localhost:3000/api/docs-json` com a API no ar. Não há `docs/openapi.yaml` versionado; o gerador é o Swagger em memória, e a UI não sobe com `NODE_ENV=test`.
 
 Bearer no documento: esquema `access-token` (HTTP bearer, JWT).
 

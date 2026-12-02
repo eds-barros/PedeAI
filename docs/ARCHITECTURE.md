@@ -1,6 +1,6 @@
 # Arquitetura
 
-Estado lido no PR #3, commit `af64bab`. A API é o pacote `@pedeai/api` em `apps/api`. O Compose faz build de `./apps/api`.
+A API é o pacote `@pedeai/api` em `apps/api`. O frontend é o pacote `web` em `apps/web`. O Compose faz build da API em `./apps/api`. O serviço `web` só entra com `--profile web` e faz build de `./apps/web`.
 
 ## Processos
 
@@ -10,8 +10,9 @@ O Compose da raiz sobe dois serviços no fluxo padrão:
 | --- | --- | --- | --- |
 | `postgres` | `postgres:16-alpine` | 5432 | Banco `pedeai`, usuário e senha `pedeai` |
 | `api` | `apps/api/Dockerfile`, Node 22 | 3000 | `prisma migrate deploy`, seed se `SEED_ON_START=true`, depois `node dist/main.js` |
+| `web` | `apps/web/Dockerfile`, Node 22, só com `--profile web` | 3001 (o processo escuta 3000 dentro do container) | Next.js. `NEXT_PUBLIC_API_URL=http://localhost:3000/api/v1` e `NEXT_PUBLIC_API_MOCK=false` entram no build |
 
-O serviço `web` está no profile `web`, com build em `./apps/web` e `NEXT_PUBLIC_API_URL=http://localhost:3000/api/v1`. Essa pasta não existe no commit conferido.
+Em desenvolvimento, `pnpm --filter web dev` sobe o mesmo frontend na porta 3001 sem o container. `NEXT_PUBLIC_API_MOCK=true` troca a API pelo MSW no navegador.
 
 ## API
 

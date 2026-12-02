@@ -2,7 +2,7 @@
 
 Documentação e mensagens voltadas a quem usa o produto ficam em português do Brasil.
 
-A API da Sprint 1 fica em `apps/api` (pacote `@pedeai/api`). Schema, migrations, seed e `.env.example` desse pacote ficam junto. O README da raiz, o `.env.example` da raiz e este arquivo descrevem o repositório.
+A API fica em `apps/api` (pacote `@pedeai/api`). O frontend fica em `apps/web` (pacote `web`). O `.env.example` que a API lê é o de `apps/api`. O do web é o de `apps/web`. Não há `.env.example` na raiz.
 
 O branch de integração que existe hoje é `main`. Não há `develop`. Abra o pull request contra `main`. Se o repositório ganhar um `develop` de integração, ramifique a partir dele e atualize este arquivo no mesmo PR.
 
@@ -62,8 +62,8 @@ Um commit, um propósito. Não inclua segredos, `.env` nem dumps de banco.
 ## Fluxo de pull request
 
 1. Atualize `main` e crie o branch com o prefixo da tabela.
-2. Implemente a mudança. Se o código ler variável nova, acrescente a linha comentada em `.env.example`.
-3. Rode os testes que já existirem no repositório. Hoje não há `package.json` nem suíte; quando houver, o PR precisa deixá-los passando, e o build também.
+2. Implemente a mudança. Se o código ler variável nova, acrescente a linha comentada no `.env.example` do pacote (`apps/api` ou `apps/web`).
+3. Rode os testes do que você mexeu. Na API: `npm test`, e `npm run test:e2e` ou `npm run test:qa` quando o fluxo passar pelo banco. No web: `pnpm --filter web test`. O PR precisa deixar passando o que já existia.
 4. Abra o PR para `main` com:
    - o que mudou;
    - como testar (comandos);
@@ -76,9 +76,9 @@ Um commit, um propósito. Não inclua segredos, `.env` nem dumps de banco.
 - [ ] Branch sai de `main` (ou de `develop`, quando esse for o branch de integração) e usa `feature/`, `fix/`, `chore/` ou `docs/`.
 - [ ] Commits seguem Conventional Commits.
 - [ ] Build e testes existentes passam. Se ainda não existirem, o PR diz isso com o comando que foi tentado.
-- [ ] `.env.example` lista cada variável que o código lê, com comentário e valor de exemplo seguro.
-- [ ] README: passo de `docker compose up`, migrations, seed e login. Credenciais copiadas do arquivo de seed (cada papel, nas empresas que o seed cria).
-- [ ] Endpoints de auth, empresas e usuários documentados no Swagger (`/docs`): `ApiTags`, `ApiOperation`, `ApiResponse`, `ApiBearerAuth` nas rotas protegidas, `ApiProperty` com `example`, exemplos de corpo e de resposta.
+- [ ] O `.env.example` do pacote lista cada variável que o código lê, com comentário e valor de exemplo seguro. A API usa `apps/api/.env.example`.
+- [ ] README: `docker compose up` (só API) e `docker compose --profile web up` (API e web), migrations, seed e login. Credenciais copiadas do arquivo de seed (cada papel, nas empresas que o seed cria).
+- [ ] Endpoints de auth, empresas e usuários documentados no Swagger (`/api/docs`): `ApiTags`, `ApiOperation`, `ApiResponse`, `ApiBearerAuth` nas rotas protegidas, `ApiProperty` com `example`, exemplos de corpo e de resposta.
 - [ ] `docs/STATUS.md` atualizado se alguma capacidade passou a existir ou a depender de serviço externo.
 - [ ] Nenhum segredo real no diff.
 - [ ] Textos de documentação em português do Brasil.
