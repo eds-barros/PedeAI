@@ -33,7 +33,7 @@ describe('controllers da Sprint 1', () => {
   const me = new MeController(auth as unknown as AuthService);
 
   it('encaminha auth e /me', async () => {
-    const req = { headers: { 'x-forwarded-for': '8.8.8.8' }, ip: '127.0.0.1' };
+    const req = { ip: '8.8.8.8' };
     await controller.login({ email: 'a@b.c', password: 'Senha123' }, req);
     await controller.refresh({ refreshToken: 'r' });
     await controller.logout(usuario, { refreshToken: 'r' });
