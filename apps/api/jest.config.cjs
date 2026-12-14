@@ -1,5 +1,5 @@
 /** @type {import('jest').Config} */
-// Gate de 70% em apps/api: src/modules/{auth,empresas,usuarios,papeis} e src/common/tenant.
+// Gate de 70% em apps/api: src/modules/{auth,empresas,usuarios,papeis,catalogo}, src/common/tenant e src/common/listagem.
 // Os caminhos são relativos ao pacote (o CI roda com working-directory apps/api).
 module.exports = {
   preset: 'ts-jest',
@@ -13,6 +13,8 @@ module.exports = {
     'src/modules/empresas/**/*.ts',
     'src/modules/usuarios/**/*.ts',
     'src/modules/papeis/**/*.ts',
+    'src/modules/catalogo/**/*.ts',
+    'src/common/listagem/**/*.ts',
     'src/common/tenant/**/*.ts',
     '!**/*.module.ts',
     '!**/*.dto.ts',
@@ -44,6 +46,18 @@ module.exports = {
       statements: 70,
     },
     'src/common/tenant/': {
+      branches: 70,
+      functions: 70,
+      lines: 70,
+      statements: 70,
+    },
+    'src/modules/catalogo/': {
+      branches: 70,
+      functions: 70,
+      lines: 70,
+      statements: 70,
+    },
+    'src/common/listagem/': {
       branches: 70,
       functions: 70,
       lines: 70,

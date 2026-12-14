@@ -42,6 +42,15 @@ enum TipoMovimentoCaixa {
   SUPRIMENTO
 }
 
+enum UnidadeProduto {
+  UN
+  KG
+  G
+  L
+  ML
+  PORCAO
+}
+
 enum FormaPagamento {
   DINHEIRO
   PIX
@@ -67,6 +76,7 @@ model Empresa {
   usuariosUltimos Usuario[]            @relation("UltimaEmpresa")
   sessoes         Sessao[]
   categorias      Categoria[]
+  setoresProducao SetorProducao[]
   produtos        Produto[]
   pedidos         Pedido[]
   caixas          Caixa[]
@@ -177,22 +187,47 @@ model Categoria {
   @@map("categorias")
 }
 
-model Produto {
+/// Onde o item é preparado (cozinha, bar, forno). O KDS e a impressão usam este destino.
+model SetorProducao {
   id           String   @id @default(uuid()) @db.Uuid
   empresaId    String   @map("empresa_id") @db.Uuid
-  categoriaId  String?  @map("categoria_id") @db.Uuid
   nome         String
-  descricao    String?
-  preco        Decimal  @db.Decimal(10, 2)
+  impressora   String?
   ativo        Boolean  @default(true)
   criadoEm     DateTime @default(now()) @map("criado_em")
   atualizadoEm DateTime @updatedAt @map("atualizado_em")
 
-  empresa  Empresa      @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-  categoria Categoria?  @relation(fields: [categoriaId], references: [id])
-  itens    ItemPedido[]
+  empresa  Empresa   @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  produtos Produto[]
 
   @@unique([empresaId, nome])
+  @@map("setores_producao")
+}
+
+model Produto {
+  id              String         @id @default(uuid()) @db.Uuid
+  empresaId       String         @map("empresa_id") @db.Uuid
+  categoriaId     String         @map("categoria_id") @db.Uuid
+  setorProducaoId String?        @map("setor_producao_id") @db.Uuid
+  nome            String
+  descricao       String?
+  /// Código interno ou SKU. Único na empresa sem diferenciar maiúsculas (checado no serviço).
+  codigo          String?
+  unidade         UnidadeProduto @default(UN)
+  preco           Decimal        @db.Decimal(10, 2)
+  ncm             String?
+  cfop            String?
+  ativo           Boolean        @default(true)
+  criadoEm        DateTime       @default(now()) @map("criado_em")
+  atualizadoEm    DateTime       @updatedAt @map("atualizado_em")
+
+  empresa       Empresa        @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  categoria     Categoria      @relation(fields: [categoriaId], references: [id])
+  setorProducao SetorProducao? @relation(fields: [setorProducaoId], references: [id])
+  itens         ItemPedido[]
+
+  @@unique([empresaId, nome])
+  @@unique([empresaId, codigo])
   @@index([empresaId])
   @@map("produtos")
 }

@@ -11,6 +11,7 @@ import { JwtAuthGuard } from './common/tenant/jwt-auth.guard';
 import { RolesGuard } from './common/tenant/roles.guard';
 import { HealthModule } from './health/health.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CatalogoModule } from './modules/catalogo/catalogo.module';
 import { EmpresasModule } from './modules/empresas/empresas.module';
 import { PapeisModule } from './modules/papeis/papeis.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
@@ -27,6 +28,7 @@ import { UsuariosModule } from './modules/usuarios/usuarios.module';
     AuthModule,
     EmpresasModule,
     UsuariosModule,
+    CatalogoModule,
     PapeisModule,
     HealthModule,
   ],
