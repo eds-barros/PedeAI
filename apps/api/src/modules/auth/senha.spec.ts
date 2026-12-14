@@ -20,5 +20,6 @@ describe('política de senha', () => {
     expect(hash.startsWith('$2b$12$')).toBe(true);
     expect(BCRYPT_ROUNDS).toBe(12);
     await expect(bcrypt.compare('Senha123', hash)).resolves.toBe(true);
-  });
+    // Custo 12 de verdade (hash + compare): com as suítes em paralelo passa dos 5 s padrão.
+  }, 30000);
 });

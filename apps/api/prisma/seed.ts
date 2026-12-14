@@ -144,25 +144,26 @@ async function main(): Promise<void> {
     create: { usuarioId: multi.id, empresaId: LANCHONETE, papel: Papel.GERENTE, ativo: true },
   });
 
-  await semearCardapio(PIZZARIA, 'Pizzas', [
+  await semearCardapio(PIZZARIA, 'Pizzas', 'Forno', [
     ['Margherita', 'Molho, mussarela e manjericão', '49.90'],
     ['Calabresa', 'Calabresa e cebola', '54.90'],
     ['Quatro Queijos', 'Mussarela, gorgonzola, parmesão e catupiry', '59.90'],
   ]);
-  await semearCardapio(PIZZARIA, 'Bebidas', [
+  await semearCardapio(PIZZARIA, 'Bebidas', 'Bar', [
     ['Refrigerante lata', '350 ml', '7.00'],
     ['Suco natural', 'Copo 300 ml', '9.00'],
   ]);
-  await semearCardapio(LANCHONETE, 'Lanches', [
+  await semearCardapio(LANCHONETE, 'Lanches', 'Chapa', [
     ['X-Burguer', 'Pão, carne e queijo', '22.00'],
     ['X-Salada', 'Pão, carne, queijo e salada', '26.00'],
   ]);
-  await semearCardapio(LANCHONETE, 'Bebidas', [['Refrigerante lata', '350 ml', '6.50']]);
+  await semearCardapio(LANCHONETE, 'Bebidas', 'Bar', [['Refrigerante lata', '350 ml', '6.50']]);
 }
 
 async function semearCardapio(
   empresaId: string,
   categoriaNome: string,
+  setorNome: string,
   produtos: [string, string, string][],
 ): Promise<void> {
   const categoria = await prisma.categoria.upsert({
@@ -170,11 +171,17 @@ async function semearCardapio(
     update: { ativo: true },
     create: { empresaId, nome: categoriaNome, ativo: true },
   });
+  const setor = await prisma.setorProducao.upsert({
+    where: { empresaId_nome: { empresaId, nome: setorNome } },
+    update: { ativo: true },
+    create: { empresaId, nome: setorNome, ativo: true },
+  });
   for (const [nome, descricao, preco] of produtos) {
+    const dados = { descricao, preco, categoriaId: categoria.id, setorProducaoId: setor.id, ativo: true };
     await prisma.produto.upsert({
       where: { empresaId_nome: { empresaId, nome } },
-      update: { descricao, preco, categoriaId: categoria.id, ativo: true },
-      create: { empresaId, categoriaId: categoria.id, nome, descricao, preco, ativo: true },
+      update: dados,
+      create: { empresaId, nome, ...dados },
     });
   }
 }

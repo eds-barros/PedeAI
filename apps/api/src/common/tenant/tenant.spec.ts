@@ -7,6 +7,7 @@ import { EmpresaAtual, extrairEmpresaAtual, extrairUsuarioAtual, Papeis, Public,
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { PAPEIS_KEY } from './papeis.decorator';
+import { PERMISSOES_KEY } from './permissoes.decorator';
 import { RolesGuard } from './roles.guard';
 import { UsuarioAutenticado } from './usuario-autenticado';
 
@@ -74,6 +75,26 @@ describe('RolesGuard', () => {
     expect(() => guard.canActivate(contexto({ user: usuario({ papel: Papel.GARCOM }) }))).toThrow(
       ForbiddenException,
     );
+    expect(() => guard.canActivate(contexto({}))).toThrow(ForbiddenException);
+  });
+
+  it('exige as permissões do papel quando a rota usa @Permissoes', () => {
+    (reflector.getAllAndOverride as jest.Mock).mockImplementation((chave: string) => {
+      if (chave === IS_PUBLIC_KEY) return false;
+      if (chave === PERMISSOES_KEY) return ['produtos:gerenciar'];
+      return undefined;
+    });
+    expect(guard.canActivate(contexto({ user: usuario({ papel: Papel.GERENTE }) }))).toBe(true);
+    expect(() => guard.canActivate(contexto({ user: usuario({ papel: Papel.CAIXA }) }))).toThrow(
+      ForbiddenException,
+    );
+
+    (reflector.getAllAndOverride as jest.Mock).mockImplementation((chave: string) => {
+      if (chave === IS_PUBLIC_KEY) return false;
+      if (chave === PERMISSOES_KEY) return ['produtos:ler'];
+      return undefined;
+    });
+    expect(guard.canActivate(contexto({ user: usuario({ papel: Papel.COZINHA }) }))).toBe(true);
     expect(() => guard.canActivate(contexto({}))).toThrow(ForbiddenException);
   });
 });
