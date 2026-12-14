@@ -149,6 +149,7 @@ async function main(): Promise<void> {
     ['Calabresa', 'Calabresa e cebola', '54.90'],
     ['Quatro Queijos', 'Mussarela, gorgonzola, parmesão e catupiry', '59.90'],
   ]);
+  await semearBorda(PIZZARIA, 'Pizzas');
   await semearCardapio(PIZZARIA, 'Bebidas', 'Bar', [
     ['Refrigerante lata', '350 ml', '7.00'],
     ['Suco natural', 'Copo 300 ml', '9.00'],
@@ -183,6 +184,26 @@ async function semearCardapio(
       update: dados,
       create: { empresaId, nome, ...dados },
     });
+  }
+}
+
+/** Grupo "Borda" (opcional, até 1) em cada produto da categoria. Os itens só entram na primeira vez. */
+async function semearBorda(empresaId: string, categoriaNome: string): Promise<void> {
+  const produtos = await prisma.produto.findMany({ where: { empresaId, categoria: { nome: categoriaNome } } });
+  for (const produto of produtos) {
+    const grupo = await prisma.grupoAdicional.upsert({
+      where: { produtoId_nome: { produtoId: produto.id, nome: 'Borda' } },
+      update: {},
+      create: { empresaId, produtoId: produto.id, nome: 'Borda', minSelecao: 0, maxSelecao: 1, ordem: 1 },
+    });
+    if ((await prisma.opcaoAdicional.count({ where: { grupoId: grupo.id } })) === 0) {
+      await prisma.opcaoAdicional.createMany({
+        data: [
+          { empresaId, grupoId: grupo.id, nome: 'Catupiry', preco: '8.00', ordem: 0 },
+          { empresaId, grupoId: grupo.id, nome: 'Cheddar', preco: '8.00', ordem: 1 },
+        ],
+      });
+    }
   }
 }
 

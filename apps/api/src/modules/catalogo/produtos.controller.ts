@@ -5,6 +5,7 @@ import { EmpresaAtual } from '../../common/tenant/empresa-atual.decorator';
 import { Permissoes } from '../../common/tenant/permissoes.decorator';
 import { StatusDto, UUID } from './dto/comum.dto';
 import { AtualizarProdutoDto, CriarProdutoDto } from './dto/produtos.dto';
+import { EXEMPLO_GRUPO } from './grupos.controller';
 import { ProdutosService } from './produtos.service';
 
 const EXEMPLO = {
@@ -56,8 +57,8 @@ export class ProdutosController {
 
   @Get(':id')
   @Permissoes('produtos:ler')
-  @ApiOperation({ summary: 'Consulta produto, inclusive inativo. Outra empresa: 404.' })
-  @ApiOkResponse({ schema: { example: EXEMPLO } })
+  @ApiOperation({ summary: 'Consulta produto, inclusive inativo, com os grupos de adicionais. Outra empresa: 404.' })
+  @ApiOkResponse({ schema: { example: { ...EXEMPLO, optionGroups: [EXEMPLO_GRUPO] } } })
   buscar(@EmpresaAtual() empresaId: string, @Param('id', UUID) id: string) {
     return this.produtos.buscar(empresaId, id);
   }

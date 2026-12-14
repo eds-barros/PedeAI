@@ -11,12 +11,12 @@ Entra nesta etapa:
 | Categorias | `/categories` | `produtos:ler` | `produtos:gerenciar` | `name`, `sortOrder`, `createdAt` (padrão `sortOrder`) |
 | Setores de produção | `/production-sectors` | `produtos:ler` | `produtos:gerenciar` | `name`, `createdAt` (padrão `name`) |
 | Produtos | `/products` | `produtos:ler` | `produtos:gerenciar` | `name`, `code`, `price`, `createdAt` (padrão `name`) |
+| Grupos de adicionais | `/product-option-groups` | `produtos:ler` | `produtos:gerenciar` | `name`, `sortOrder`, `createdAt` (padrão `sortOrder`) |
 
 Cada recurso tem `GET` (lista), `POST`, `GET /:id`, `PATCH /:id` e `PATCH /:id/status`.
 
 Ficam para as próximas etapas:
 
-- Grupos de adicionais (`/product-option-groups`) e o campo `optionGroups` em `GET /products/:id`.
 - Importação de produtos por CSV (`POST /products/import`).
 - Áreas, mesas, clientes, fornecedores e formas de pagamento, com as 8 permissões novas.
 
@@ -45,6 +45,18 @@ Ficam para as próximas etapas:
 - **NCM e CFOP.** Opcionais. Preenchidos, o NCM tem 8 dígitos e o CFOP 4. A obrigatoriedade continua em decisão com o Edson (`apps/web/src/lib/product-rules.ts` no PR #8).
 - **Unidade.** Enum `UnidadeProduto`: `UN`, `KG`, `G`, `L`, `ML`, `PORCAO`.
 
+## Grupos de adicionais
+
+- **Forma.** Grupo: `productId`, `name`, `minSelect`, `maxSelect`, `sortOrder`, `active`, `options[]`. Item: `id`, `name`, `price`, `sortOrder`, `active`. O preço do item soma ao do produto e segue a mesma regra de preço do produto.
+- **Listagem.** `GET /product-option-groups` aceita `productId`, busca pelo nome do grupo e traz os itens de cada grupo, ativos e inativos, por `sortOrder` e nome.
+- **Detalhe do produto.** `GET /products/:id` traz `optionGroups` com todos os grupos do produto, ativos e inativos, na ordem do cardápio. O formulário do produto edita os inativos também.
+- **Seleção.** `0 ≤ minSelect ≤ maxSelect ≤ 100`, `maxSelect` pelo menos 1 e `minSelect` sem passar do número de itens ativos. Senão o grupo seria impossível de atender no pedido. `minSelect` ausente vale 0.
+- **Itens.** De 1 a 100 por grupo. Nome de item repetido no mesmo grupo, sem diferenciar maiúsculas: 400 em `options.N.name`. A checagem é no serviço, sem índice único, para que o PATCH possa trocar o nome de dois itens entre si.
+- **Nome do grupo.** Único no produto, sem diferenciar maiúsculas: 409 "Este produto já tem um grupo com este nome.". O contrato não pedia; dois grupos "Borda" no mesmo produto não fazem sentido no pedido.
+- **`active` no corpo.** Exceção à regra geral: o POST e o PATCH do grupo aceitam `active` (do grupo e dos itens), porque o formulário do produto grava o grupo inteiro de uma vez. O `/status` também funciona.
+- **PATCH e `options`.** Quando vem, substitui a lista: item com `id` é mantido e alterado, sem `id` é criado, o que ficou de fora é apagado. Tudo numa transação. `id` que não é deste grupo: 400 em `options.N.id`. Sem pedido apontando para item de adicional, apagar não perde histórico. Quando o pedido passar a guardar o item escolhido, a remoção vira desativação.
+- **Produto.** O `productId` precisa ser da empresa (senão 400 "Produto não encontrado."). Produto inativo também aceita grupo. O PATCH aceita `productId` porque o formulário o reenvia, mas o grupo não muda de produto: outro valor responde 400.
+
 ## Banco
 
 Migration `20261214150000_catalogo`:
@@ -54,3 +66,7 @@ Migration `20261214150000_catalogo`:
 - Um banco com produto sem categoria precisa ter isso corrigido antes de aplicar a migration. O seed sempre preenche a categoria.
 
 O seed passa a criar os setores Forno e Bar (Pizzaria) e Chapa e Bar (Lanchonete), e associa cada produto ao seu setor.
+
+Migration `20261214180000_grupos_adicionais`: cria `grupos_adicionais` (nome único por produto) e `opcoes_adicionais`. As duas guardam `empresa_id`, para filtrar por empresa sem passar pelo produto. Apagar o produto apaga os grupos e os itens. A migration só cria tabelas.
+
+O seed cria o grupo Borda (opcional, até 1: Catupiry e Cheddar, R$ 8,00 cada) em cada pizza.
