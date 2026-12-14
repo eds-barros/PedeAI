@@ -1,6 +1,6 @@
-import { execSync } from 'child_process';
 import { Papel, PrismaClient } from '@prisma/client';
 import { assertPodeRodarSeed } from '../../prisma/seed';
+import { rodarPrisma } from '../prisma-cli';
 import { EMAILS, LANCHONETE, PIZZARIA } from './helpers';
 
 describe('QA Sprint 1 — SEED (P0)', () => {
@@ -18,8 +18,7 @@ describe('QA Sprint 1 — SEED (P0)', () => {
     let texto = '';
     let falhou = false;
     try {
-      execSync('npx prisma db seed', {
-        cwd: process.cwd(),
+      rodarPrisma(['db', 'seed'], {
         env: { ...process.env, NODE_ENV: 'production' },
         stdio: 'pipe',
         encoding: 'utf8',
@@ -35,8 +34,7 @@ describe('QA Sprint 1 — SEED (P0)', () => {
 
   it('SEED-001/002/003/004/005 — roda duas vezes sem duplicar e materializa o cenário mínimo', async () => {
     const rodar = () =>
-      execSync('npx prisma db seed', {
-        cwd: process.cwd(),
+      rodarPrisma(['db', 'seed'], {
         env: { ...process.env, NODE_ENV: 'development' },
         stdio: 'pipe',
         encoding: 'utf8',

@@ -1,7 +1,7 @@
-import { execSync } from 'child_process';
 import { config } from 'dotenv';
 import path from 'path';
 import { Client } from 'pg';
+import { rodarPrisma } from './prisma-cli';
 
 export function nomeDoBanco(databaseUrl: string): string {
   let url: URL;
@@ -44,8 +44,7 @@ export default async function globalSetup(): Promise<void> {
   }
   await cliente.end();
 
-  execSync('npx prisma migrate reset --force', {
-    cwd: process.cwd(),
+  rodarPrisma(['migrate', 'reset', '--force'], {
     stdio: 'inherit',
     env: process.env,
   });
