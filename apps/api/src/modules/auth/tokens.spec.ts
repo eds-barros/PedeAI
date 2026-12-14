@@ -11,11 +11,11 @@ describe('tokens e ip', () => {
     expect(novoId()).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it('lê o IP do encaminhamento ou do socket', () => {
-    expect(ipDaRequisicao({ headers: { 'x-forwarded-for': '10.0.0.8, 10.0.0.1' } })).toBe('10.0.0.8');
-    expect(ipDaRequisicao({ headers: { 'x-forwarded-for': ['10.1.1.1'] } })).toBe('10.1.1.1');
-    expect(ipDaRequisicao({ ip: '127.0.0.1', headers: {} })).toBe('127.0.0.1');
-    expect(ipDaRequisicao({ headers: {} })).toBe('desconhecido');
+  it('usa o req.ip resolvido pelo Fastify, nunca o header cru', () => {
+    expect(ipDaRequisicao({ ip: '127.0.0.1' })).toBe('127.0.0.1');
+    const comHeader = { ip: '127.0.0.1', headers: { 'x-forwarded-for': '10.0.0.8' } };
+    expect(ipDaRequisicao(comHeader)).toBe('127.0.0.1');
+    expect(ipDaRequisicao({})).toBe('desconhecido');
   });
 
   it('recusa seed em produção', () => {

@@ -150,6 +150,24 @@ describe('Sprint 1 (e2e)', () => {
     expect(sucessor.status).toBe(401);
   });
 
+  it('de vários refresh simultâneos com o mesmo token, só um rotaciona', async () => {
+    const sessao = await login('admin.pizzaria@pedeai.local', 'PizzariaAdmin1', '203.0.113.35');
+    const respostas = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        request(app.getHttpServer()).post('/api/v1/auth/refresh').send({ refreshToken: sessao.refreshToken }),
+      ),
+    );
+    const vencedoras = respostas.filter((resposta) => resposta.status === 200);
+    expect(vencedoras).toHaveLength(1);
+    expect(respostas.filter((resposta) => resposta.status === 401)).toHaveLength(4);
+
+    // As perdedoras contam como reúso e revogam a família, inclusive o token da vencedora.
+    const sucessor = await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: vencedoras[0].body.refreshToken });
+    expect(sucessor.status).toBe(401);
+  });
+
   it('logout revoga a sessão e o access deixa de valer', async () => {
     const sessao = await login('gerente.pizzaria@pedeai.local', 'PizzariaGerente1', '203.0.113.31');
     const saida = await request(app.getHttpServer())

@@ -192,6 +192,47 @@ describe('AuthService', () => {
     );
   });
 
+  it('trata como reúso o refresh que perde a corrida para outro uso simultâneo', async () => {
+    prisma.refreshToken.findUnique.mockResolvedValueOnce({
+      id: 'rt1',
+      usuarioId: 'u1',
+      sessaoId: 's1',
+      revogadoEm: null,
+      expiraEm: new Date(AGORA + 1000),
+      sessao: { empresaAtivaId: 'e1', revogadaEm: null },
+    });
+    prisma.usuario.findUnique.mockResolvedValue({ id: 'u1', ativo: true });
+    prisma.usuarioEmpresa.findUnique.mockResolvedValue({ papel: Papel.ADMIN, ativo: true });
+    prisma.empresa.findUnique.mockResolvedValue({ ativo: true });
+    // Outra chamada já gravou revogado_em entre a leitura e o UPDATE condicional.
+    prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    await expect(service.refresh('token-atual')).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+      where: { id: 'rt1', revogadoEm: null },
+      data: { revogadoEm: expect.any(Date) },
+    });
+    expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+    expect(prisma.sessao.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 's1' }, data: expect.objectContaining({ revogadaEm: expect.any(Date) }) }),
+    );
+    expect(jwt.signAsync).not.toHaveBeenCalled();
+  });
+
+  it('recusa troca de empresa se o refresh vigente foi consumido no meio', async () => {
+    prisma.usuarioEmpresa.findUnique.mockResolvedValueOnce({
+      ativo: true,
+      papel: Papel.GARCOM,
+      empresa: { ativo: true },
+    });
+    prisma.sessao.findUnique.mockResolvedValueOnce({ id: 's1', usuarioId: 'u1', revogadaEm: null });
+    prisma.refreshToken.findFirst.mockResolvedValueOnce({ id: 'rt', expiraEm: new Date(AGORA + 5000) });
+    prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    await expect(service.trocarEmpresa(usuarioAuth(), 'e2')).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(jwt.signAsync).not.toHaveBeenCalled();
+  });
+
   it('recusa refresh inexistente, expirado, usuário inativo ou vínculo inativo', async () => {
     prisma.refreshToken.findUnique.mockResolvedValueOnce(null);
     await expect(service.refresh('x')).rejects.toBeInstanceOf(UnauthorizedException);

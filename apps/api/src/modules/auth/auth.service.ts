@@ -120,19 +120,33 @@ export class AuthService {
     const novoRefresh = gerarTokenOpaco();
     const jti = novoId();
     const agora = new Date(this.relogio.agora());
-    const criado = await this.prisma.refreshToken.create({
-      data: {
-        usuarioId: usuario.id,
-        sessaoId: registro.sessaoId,
-        tokenHash: hashToken(novoRefresh),
-        accessJti: jti,
-        expiraEm: registro.expiraEm,
-      },
+    // Consome o token com UPDATE condicional: entre duas chamadas simultâneas
+    // com o mesmo refresh, só uma acha revogado_em nulo. A outra é tratada como reúso.
+    const rotacionou = await this.prisma.$transaction(async (tx) => {
+      const consumido = await tx.refreshToken.updateMany({
+        where: { id: registro.id, revogadoEm: null },
+        data: { revogadoEm: agora },
+      });
+      if (consumido.count === 0) return false;
+      const criado = await tx.refreshToken.create({
+        data: {
+          usuarioId: usuario.id,
+          sessaoId: registro.sessaoId,
+          tokenHash: hashToken(novoRefresh),
+          accessJti: jti,
+          expiraEm: registro.expiraEm,
+        },
+      });
+      await tx.refreshToken.update({
+        where: { id: registro.id },
+        data: { substituidoPorId: criado.id },
+      });
+      return true;
     });
-    await this.prisma.refreshToken.update({
-      where: { id: registro.id },
-      data: { revogadoEm: agora, substituidoPorId: criado.id },
-    });
+    if (!rotacionou) {
+      await this.revogarFamilia(registro.sessaoId);
+      throw new UnauthorizedException(MENSAGEM_SESSAO);
+    }
     const accessToken = await this.assinar({
       sub: usuario.id,
       empresaId,
@@ -292,10 +306,13 @@ export class AuthService {
         },
       });
       if (atual) {
-        await tx.refreshToken.update({
-          where: { id: atual.id },
+        // Condicional pelo mesmo motivo do refresh: se outra chamada já consumiu
+        // este token, desfaz a troca em vez de deixar dois refresh vivos.
+        const consumido = await tx.refreshToken.updateMany({
+          where: { id: atual.id, revogadoEm: null },
           data: { revogadoEm: agora, substituidoPorId: criado.id },
         });
+        if (consumido.count === 0) throw new UnauthorizedException(MENSAGEM_SESSAO);
       }
     });
 

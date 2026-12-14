@@ -60,7 +60,7 @@ export class AuthController {
   @ApiUnauthorizedResponse({
     schema: { example: { statusCode: 401, message: 'E-mail ou senha inválidos.' } },
   })
-  login(@Body() dto: LoginDto, @Req() req: { ip?: string; headers?: Record<string, string | string[] | undefined> }) {
+  login(@Body() dto: LoginDto, @Req() req: { ip?: string }) {
     return this.auth.login(dto.email, dto.password, ipDaRequisicao(req));
   }
 
@@ -100,7 +100,7 @@ export class AuthController {
   @ApiResponse(respostaErro(429, 'Muitas tentativas. Tente novamente mais tarde.'))
   esqueci(
     @Body() dto: EsqueciSenhaDto,
-    @Req() req: { ip?: string; headers?: Record<string, string | string[] | undefined> },
+    @Req() req: { ip?: string },
   ): Promise<void> {
     return this.auth.esqueciSenha(dto.email, ipDaRequisicao(req));
   }

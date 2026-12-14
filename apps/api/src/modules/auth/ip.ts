@@ -1,11 +1,8 @@
-export function ipDaRequisicao(req: {
-  ip?: string;
-  headers?: Record<string, string | string[] | undefined>;
-}): string {
-  const encaminhado = req.headers?.['x-forwarded-for'];
-  const bruto = Array.isArray(encaminhado) ? encaminhado[0] : encaminhado;
-  if (typeof bruto === 'string' && bruto.trim()) {
-    return bruto.split(',')[0].trim();
-  }
+/**
+ * IP do cliente para o rate limit. Usa o `req.ip` do Fastify, que só considera
+ * o X-Forwarded-For quando o proxy está em TRUST_PROXY. Ler o header direto
+ * deixaria o cliente escolher o próprio IP e driblar o bloqueio.
+ */
+export function ipDaRequisicao(req: { ip?: string }): string {
   return req.ip || 'desconhecido';
 }
