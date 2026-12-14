@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma, UnidadeProduto } from '@prisma/client';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { GruposService } from './grupos.service';
 import { ProdutosService } from './produtos.service';
 
 const DATA = new Date('2026-12-01T00:00:00.000Z');
@@ -38,7 +39,8 @@ describe('ProdutosService', () => {
     setorProducao: { findFirst: jest.fn() },
     $transaction: jest.fn((operacoes: Promise<unknown>[]) => Promise.all(operacoes)),
   };
-  const service = new ProdutosService(prisma as unknown as PrismaService);
+  const grupos = { doProduto: jest.fn() };
+  const service = new ProdutosService(prisma as unknown as PrismaService, grupos as unknown as GruposService);
 
   beforeEach(() => {
     jest.resetAllMocks();
@@ -164,7 +166,11 @@ describe('ProdutosService', () => {
     await expect(service.buscar('e1', 'p9')).rejects.toBeInstanceOf(NotFoundException);
 
     prisma.produto.findFirst.mockResolvedValueOnce(produto());
-    expect((await service.buscar('e1', 'p1')).code).toBe('PZ-1');
+    grupos.doProduto.mockResolvedValue([{ id: 'g1' }]);
+    const detalhe = await service.buscar('e1', 'p1');
+    expect(detalhe.code).toBe('PZ-1');
+    expect(detalhe.optionGroups).toEqual([{ id: 'g1' }]);
+    expect(grupos.doProduto).toHaveBeenCalledWith('e1', 'p1');
 
     prisma.produto.findFirst.mockResolvedValueOnce(produto());
     prisma.produto.update.mockResolvedValue(produto({ ativo: false }));

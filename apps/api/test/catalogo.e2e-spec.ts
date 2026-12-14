@@ -232,4 +232,145 @@ describe('Catálogo (e2e)', () => {
     expect(editar.status).toBe(200);
     expect(editar.body.price).toBe('55.00');
   });
+
+  describe('grupos de adicionais', () => {
+    const borda = {
+      name: 'Borda',
+      minSelect: 0,
+      maxSelect: 1,
+      sortOrder: 2,
+      active: true,
+      options: [
+        { name: 'Catupiry', price: '8.00', sortOrder: 0, active: true },
+        { name: 'Cheddar', price: '8', sortOrder: 1, active: true },
+      ],
+    };
+    let grupo = '';
+
+    it('cria do jeito que o formulário do produto manda e aparece no detalhe do produto', async () => {
+      const criado = await como('gerente').post('/product-option-groups', { productId: margherita, ...borda });
+      expect(criado.status).toBe(201);
+      expect(criado.body).toMatchObject({
+        productId: margherita,
+        name: 'Borda',
+        minSelect: 0,
+        maxSelect: 1,
+        active: true,
+        options: [
+          { name: 'Catupiry', price: '8.00', sortOrder: 0, active: true },
+          { name: 'Cheddar', price: '8.00', sortOrder: 1, active: true },
+        ],
+      });
+      grupo = criado.body.id;
+
+      const tamanho = await como('admin').post('/product-option-groups', {
+        productId: margherita,
+        name: 'Tamanho',
+        minSelect: 1,
+        maxSelect: 1,
+        sortOrder: 1,
+        options: [
+          { name: 'Média', price: '0' },
+          { name: 'Grande', price: '10' },
+        ],
+      });
+      expect(tamanho.status).toBe(201);
+
+      const detalhe = await como('garcom').get(`/products/${margherita}`);
+      expect(detalhe.status).toBe(200);
+      expect(detalhe.body.optionGroups.map((g: { name: string }) => g.name)).toEqual(['Tamanho', 'Borda']);
+
+      const lista = await como('garcom').get(`/product-option-groups?productId=${margherita}&sort=name`);
+      expect(lista.body.meta.total).toBe(2);
+      expect(lista.body.data.map((g: { name: string }) => g.name)).toEqual(['Borda', 'Tamanho']);
+    });
+
+    it('valida mínimo, máximo, itens e nome repetido no produto', async () => {
+      const base = { productId: margherita, name: 'Extras', maxSelect: 3, options: [{ name: 'Bacon', price: '5' }] };
+
+      const semItem = await como('admin').post('/product-option-groups', { ...base, options: [] });
+      expect(semItem.status).toBe(400);
+      expect(semItem.body.errors).toEqual([{ field: 'options', message: 'Inclua ao menos um item.' }]);
+
+      const minMaior = await como('admin').post('/product-option-groups', { ...base, minSelect: 4 });
+      expect(minMaior.status).toBe(400);
+      expect(minMaior.body.errors.map((e: { field: string }) => e.field)).toEqual(['maxSelect', 'minSelect']);
+
+      const itemRuim = await como('admin').post('/product-option-groups', {
+        ...base,
+        options: [{ name: '', price: '5,00' }, { name: 'Bacon', price: '5', extra: 1 }],
+      });
+      expect(itemRuim.status).toBe(400);
+      expect(itemRuim.body.errors.map((e: { field: string }) => e.field)).toEqual([
+        'options.0.name',
+        'options.0.price',
+        'options.1.extra',
+      ]);
+
+      const repetido = await como('admin').post('/product-option-groups', { ...base, name: 'borda' });
+      expect(repetido.status).toBe(409);
+      expect(repetido.body.message).toBe('Este produto já tem um grupo com este nome.');
+    });
+
+    it('PATCH troca a lista de itens: mantém pelo id, cria os novos e tira os que saíram', async () => {
+      const atual = await como('admin').get(`/product-option-groups/${grupo}`);
+      const [catupiry, cheddar] = atual.body.options;
+
+      const trocado = await como('admin').patch(`/product-option-groups/${grupo}`, {
+        productId: margherita,
+        ...borda,
+        maxSelect: 2,
+        options: [
+          { id: cheddar.id, name: 'Catupiry', price: '9.00', sortOrder: 0, active: true },
+          { id: catupiry.id, name: 'Cheddar', price: '8.00', sortOrder: 1, active: false },
+          { name: 'Chocolate', price: '12.00', sortOrder: 2, active: true },
+        ],
+      });
+      expect(trocado.status).toBe(200);
+      expect(trocado.body.maxSelect).toBe(2);
+      expect(trocado.body.options).toMatchObject([
+        { id: cheddar.id, name: 'Catupiry', price: '9.00' },
+        { id: catupiry.id, name: 'Cheddar', active: false },
+        { name: 'Chocolate', price: '12.00' },
+      ]);
+
+      const enxuto = await como('admin').patch(`/product-option-groups/${grupo}`, {
+        options: [{ id: cheddar.id, name: 'Catupiry', price: '9.00' }],
+      });
+      expect(enxuto.body.options).toHaveLength(1);
+      expect(await prisma.opcaoAdicional.count({ where: { grupoId: grupo } })).toBe(1);
+
+      const mudarProduto = await como('admin').patch(`/product-option-groups/${grupo}`, { productId: forno });
+      expect(mudarProduto.status).toBe(400);
+      expect(mudarProduto.body.errors).toEqual([{ field: 'productId', message: 'O grupo não pode mudar de produto.' }]);
+    });
+
+    it('item de outro grupo não entra; Garçom não escreve; outra empresa não vê', async () => {
+      const outro = await como('admin').get(`/product-option-groups?productId=${margherita}&search=tam`);
+      const itemDeOutroGrupo = outro.body.data[0].options[0].id;
+      const invasao = await como('admin').patch(`/product-option-groups/${grupo}`, {
+        options: [{ id: itemDeOutroGrupo, name: 'Média', price: '0' }],
+      });
+      expect(invasao.status).toBe(400);
+      expect(invasao.body.errors).toEqual([{ field: 'options.0.id', message: 'Este item não pertence ao grupo.' }]);
+
+      expect((await como('garcom').patch(`/product-option-groups/${grupo}/status`, { active: false })).status).toBe(403);
+      expect((await como('outra').get(`/product-option-groups/${grupo}`)).status).toBe(404);
+      expect((await como('outra').get('/product-option-groups?active=all')).body.meta.total).toBe(0);
+      const alheio = await como('outra').post('/product-option-groups', {
+        productId: margherita,
+        name: 'Borda',
+        maxSelect: 1,
+        options: [{ name: 'X', price: '1' }],
+      });
+      expect(alheio.status).toBe(400);
+      expect(alheio.body.errors).toEqual([{ field: 'productId', message: 'Produto não encontrado.' }]);
+
+      const desativado = await como('admin').patch(`/product-option-groups/${grupo}/status`, { active: false });
+      expect(desativado.body.active).toBe(false);
+      expect((await como('admin').get(`/product-option-groups?productId=${margherita}`)).body.meta.total).toBe(1);
+      const detalhe = await como('admin').get(`/products/${margherita}`);
+      expect(detalhe.body.optionGroups).toHaveLength(2);
+    });
+  });
 });

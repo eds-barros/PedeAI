@@ -77,6 +77,8 @@ model Empresa {
   sessoes         Sessao[]
   categorias      Categoria[]
   setoresProducao SetorProducao[]
+  gruposAdicionais GrupoAdicional[]
+  opcoesAdicionais OpcaoAdicional[]
   produtos        Produto[]
   pedidos         Pedido[]
   caixas          Caixa[]
@@ -225,11 +227,56 @@ model Produto {
   categoria     Categoria      @relation(fields: [categoriaId], references: [id])
   setorProducao SetorProducao? @relation(fields: [setorProducaoId], references: [id])
   itens         ItemPedido[]
+  grupos        GrupoAdicional[]
 
   @@unique([empresaId, nome])
   @@unique([empresaId, codigo])
   @@index([empresaId])
   @@map("produtos")
+}
+
+/// Grupo de adicionais de um produto (tamanho, borda, extras).
+/// O cliente escolhe de minSelecao a maxSelecao itens do grupo.
+model GrupoAdicional {
+  id           String   @id @default(uuid()) @db.Uuid
+  empresaId    String   @map("empresa_id") @db.Uuid
+  produtoId    String   @map("produto_id") @db.Uuid
+  nome         String
+  minSelecao   Int      @default(0) @map("min_selecao")
+  maxSelecao   Int      @map("max_selecao")
+  ordem        Int      @default(0)
+  ativo        Boolean  @default(true)
+  criadoEm     DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  empresa Empresa          @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  produto Produto          @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+  opcoes  OpcaoAdicional[]
+
+  @@unique([produtoId, nome])
+  @@index([empresaId, produtoId])
+  @@map("grupos_adicionais")
+}
+
+/// Item de um grupo de adicionais. O preço soma ao do produto.
+/// Nome único no grupo, checado no serviço: o PATCH troca a lista inteira e um índice
+/// único quebraria a troca de nomes entre dois itens no meio da transação.
+model OpcaoAdicional {
+  id           String   @id @default(uuid()) @db.Uuid
+  empresaId    String   @map("empresa_id") @db.Uuid
+  grupoId      String   @map("grupo_id") @db.Uuid
+  nome         String
+  preco        Decimal  @default(0) @db.Decimal(10, 2)
+  ordem        Int      @default(0)
+  ativo        Boolean  @default(true)
+  criadoEm     DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  empresa Empresa        @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  grupo   GrupoAdicional @relation(fields: [grupoId], references: [id], onDelete: Cascade)
+
+  @@index([grupoId])
+  @@map("opcoes_adicionais")
 }
 
 model Pedido {

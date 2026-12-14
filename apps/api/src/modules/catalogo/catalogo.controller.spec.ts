@@ -1,6 +1,8 @@
 import { UnidadeProduto } from '@prisma/client';
 import { CategoriasController } from './categorias.controller';
 import { CategoriasService } from './categorias.service';
+import { GruposController } from './grupos.controller';
+import { GruposService } from './grupos.service';
 import { ProdutosController } from './produtos.controller';
 import { ProdutosService } from './produtos.service';
 import { SetoresController } from './setores.controller';
@@ -49,5 +51,18 @@ describe('controllers do catálogo', () => {
     expect(produtos.listar).toHaveBeenCalledWith('e1', { active: 'all' });
     expect(produtos.criar).toHaveBeenCalledWith('e1', entrada);
     expect(produtos.alterarStatus).toHaveBeenCalledWith('e1', 'p1', false);
+
+    const grupos = servico();
+    const gc = new GruposController(grupos as unknown as GruposService);
+    const grupo = { productId: 'p1', name: 'Borda', maxSelect: 1, options: [{ name: 'Catupiry', price: '8.00' }] };
+    await gc.listar('e1', { productId: 'p1' });
+    await gc.criar('e1', grupo);
+    await gc.buscar('e1', 'g1');
+    await gc.atualizar('e1', 'g1', { maxSelect: 2 });
+    await gc.status('e1', 'g1', { active: false });
+    expect(grupos.listar).toHaveBeenCalledWith('e1', { productId: 'p1' });
+    expect(grupos.criar).toHaveBeenCalledWith('e1', grupo);
+    expect(grupos.atualizar).toHaveBeenCalledWith('e1', 'g1', { maxSelect: 2 });
+    expect(grupos.alterarStatus).toHaveBeenCalledWith('e1', 'g1', false);
   });
 });

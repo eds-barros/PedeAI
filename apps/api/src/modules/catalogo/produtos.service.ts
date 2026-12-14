@@ -4,6 +4,7 @@ import { filtroAtivo, ListagemQueryDto, meta, ordenacao, paginacao } from '../..
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { afirmarUnico, datas, ErroCampo, erroCampos, recusarNulos } from './catalogo.util';
 import { AtualizarProdutoDto, CriarProdutoDto } from './dto/produtos.dto';
+import { GrupoResposta, GruposService } from './grupos.service';
 
 const ORDENACAO = { name: 'nome', code: 'codigo', price: 'preco', createdAt: 'criadoEm' } as const;
 
@@ -57,7 +58,10 @@ export function mapearProduto(produto: ProdutoComRelacoes): ProdutoResposta {
 
 @Injectable()
 export class ProdutosService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grupos: GruposService,
+  ) {}
 
   async listar(empresaId: string, query: ListagemQueryDto) {
     const { page, pageSize, skip, take } = paginacao(query);
@@ -77,8 +81,10 @@ export class ProdutosService {
     return { data: produtos.map(mapearProduto), meta: meta(total, page, pageSize) };
   }
 
-  async buscar(empresaId: string, id: string): Promise<ProdutoResposta> {
-    return mapearProduto(await this.obter(empresaId, id));
+  /** O detalhe traz também os grupos de adicionais, ativos e inativos. */
+  async buscar(empresaId: string, id: string): Promise<ProdutoResposta & { optionGroups: GrupoResposta[] }> {
+    const produto = mapearProduto(await this.obter(empresaId, id));
+    return { ...produto, optionGroups: await this.grupos.doProduto(empresaId, id) };
   }
 
   async criar(empresaId: string, dto: CriarProdutoDto): Promise<ProdutoResposta> {

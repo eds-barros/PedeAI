@@ -10,7 +10,7 @@ beforeAll(async () => {
       "pedidos",
       "caixas",
       "produtos",
-      "setores_producao",
+      "setores_producao", "grupos_adicionais", "opcoes_adicionais",
       "categorias",
       "tokens_redefinicao_senha",
       "refresh_tokens",
