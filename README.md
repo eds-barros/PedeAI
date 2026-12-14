@@ -2,7 +2,7 @@
 
 SaaS multi-empresa para lanchonetes e restaurantes (PDV, KDS e painel).
 
-Monorepo pnpm (Node.js 22 ou mais, pnpm 10.33.4):
+Monorepo pnpm (Node.js 22.12 ou mais, pnpm 10.33.4):
 
 - `apps/web` — frontend Next.js desta sprint. Detalhe em [apps/web/README.md](apps/web/README.md).
 - `apps/api` — API NestJS (Fastify, Prisma, PostgreSQL). Detalhe em [apps/api/README.md](apps/api/README.md).
