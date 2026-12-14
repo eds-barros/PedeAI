@@ -1,16 +1,21 @@
+import { AddressInfo } from 'net';
 import { ConfiancaProxy, criarAdaptadorFastify, lerConfiancaProxy } from './request-id';
 
 async function ipVisto(trustProxy: ConfiancaProxy, encaminhado?: string): Promise<string> {
   const fastify = criarAdaptadorFastify(trustProxy).getInstance();
   fastify.get('/ip', async (req) => ({ ip: req.ip }));
-  // inject() simula uma conexão vinda de 127.0.0.1.
-  const resposta = await fastify.inject({
-    method: 'GET',
-    url: '/ip',
-    headers: encaminhado ? { 'x-forwarded-for': encaminhado } : {},
-  });
-  await fastify.close();
-  return (resposta.json() as { ip: string }).ip;
+  // Conexão real por 127.0.0.1. Não usa inject(): ele carrega o pacote cookie,
+  // que em algumas versões é só ESM e o Jest não carrega no Node 22.
+  await fastify.listen({ port: 0, host: '127.0.0.1' });
+  try {
+    const { port } = fastify.server.address() as AddressInfo;
+    const resposta = await fetch(`http://127.0.0.1:${port}/ip`, {
+      headers: encaminhado ? { 'x-forwarded-for': encaminhado } : {},
+    });
+    return ((await resposta.json()) as { ip: string }).ip;
+  } finally {
+    await fastify.close();
+  }
 }
 
 describe('confiança em proxy', () => {
