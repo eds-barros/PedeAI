@@ -1,3 +1,4 @@
+import multipart from '@fastify/multipart';
 import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -18,6 +19,10 @@ export function configurarApp(app: INestApplication): void {
     exposedHeaders: ['X-Request-Id', 'Retry-After'],
   });
   registrarCorrelacao(app as NestFastifyApplication);
+  // Upload só na importação de produtos: um arquivo de até 2 MB (o limite é conferido de novo na rota).
+  void (app as NestFastifyApplication).register(multipart, {
+    limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 5, parts: 6 },
+  });
 
   const documento = SwaggerModule.createDocument(
     app,

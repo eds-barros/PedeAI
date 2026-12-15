@@ -373,4 +373,110 @@ describe('Catálogo (e2e)', () => {
       expect(detalhe.body.optionGroups).toHaveLength(2);
     });
   });
+
+  describe('importação de produtos por CSV', () => {
+    const CABECALHO = 'nome;codigo;categoria;setor;unidade;preco;ncm;cfop;ativo';
+    const enviar = (apelido: string, conteudo: string | Buffer, dryRun: string | null = 'true') =>
+      request(app.getHttpServer())
+        .post(`/api/v1/products/import${dryRun === null ? '' : `?dryRun=${dryRun}`}`)
+        .set('Authorization', `Bearer ${tokens[apelido]}`)
+        .attach('file', Buffer.isBuffer(conteudo) ? conteudo : Buffer.from(conteudo, 'utf8'), 'produtos.csv');
+
+    const arquivo = [
+      `\uFEFF${CABECALHO}`,
+      'Esfiha de carne;ESF-01;Esfihas;Forno;UN;7,50;2106.90.90;5102;sim',
+      'Esfiha de queijo;ESF-02;esfihas;;UN;R$ 7,00;;;',
+      'Esfiha de queijo e tomate;esf-02;Esfihas;;un;8.00;;;não',
+      'Sem preço;;Esfihas;;UN;;;;',
+      'Kibe;;Salgados;;UN;6;;;',
+      'Esfiha de carne;;Esfihas;;UN;7;;;',
+    ].join('\r\n');
+
+    it('a prévia aponta os erros por linha e não grava nada', async () => {
+      await como('admin').post('/categories', { name: 'Esfihas' });
+      const previa = await enviar('admin', arquivo);
+      expect(previa.status).toBe(200);
+      expect(previa.body).toEqual({
+        dryRun: true,
+        totalLines: 6,
+        validLines: 3,
+        invalidLines: 3,
+        created: 2,
+        updated: 1,
+        errors: [
+          { line: 5, field: 'preco', message: 'Informe o preço.' },
+          { line: 6, field: 'categoria', message: 'Categoria não encontrada nesta empresa.' },
+          { line: 7, field: 'nome', message: 'Já existe um produto com este nome.' },
+        ],
+      });
+      expect((await como('admin').get('/products?search=esf')).body.meta.total).toBe(0);
+    });
+
+    it('a confirmação grava as válidas; reimportar o mesmo código atualiza sem mexer na descrição', async () => {
+      const gravado = await enviar('gerente', arquivo, 'false');
+      expect(gravado.status).toBe(200);
+      expect(gravado.body).toMatchObject({ dryRun: false, created: 2, updated: 1, invalidLines: 3 });
+
+      const lista = await como('admin').get('/products?search=esf&active=all&sort=code');
+      expect(lista.body.data).toMatchObject([
+        { name: 'Esfiha de carne', code: 'ESF-01', price: '7.50', ncm: '21069090', cfop: '5102', active: true },
+        { name: 'Esfiha de queijo e tomate', code: 'esf-02', price: '8.00', unit: 'UN', active: false },
+      ]);
+      expect(lista.body.data[0].productionSector.name).toBe('Forno');
+      expect(lista.body.data[1].productionSector).toBeNull();
+
+      const carne = lista.body.data[0].id;
+      await como('admin').patch(`/products/${carne}`, { description: 'Massa fina' });
+      const reimporta = await enviar('admin', `${CABECALHO}\nEsfiha de carne;esf-01;Esfihas;;UN;9;;;`, 'false');
+      expect(reimporta.body).toMatchObject({ created: 0, updated: 1 });
+      const depois = await como('admin').get(`/products/${carne}`);
+      expect(depois.body).toMatchObject({ price: '9.00', description: 'Massa fina', productionSector: null, ncm: null });
+    });
+
+    it('recusa dryRun, arquivo, cabeçalho, tamanho e codificação errados com 400', async () => {
+      const semDry = await enviar('admin', arquivo, null);
+      expect(semDry.status).toBe(400);
+      expect(semDry.body.errors).toEqual([{ field: 'dryRun', message: 'Informe dryRun=true ou dryRun=false.' }]);
+
+      const semArquivo = await request(app.getHttpServer())
+        .post('/api/v1/products/import?dryRun=true')
+        .set('Authorization', `Bearer ${tokens.admin}`)
+        .send({ file: 'x' });
+      expect(semArquivo.status).toBe(400);
+      expect(semArquivo.body.errors).toEqual([{ field: 'file', message: 'Envie o arquivo no campo file.' }]);
+
+      const cabecalho = await enviar('admin', 'nome,preco\nA,1');
+      expect(cabecalho.status).toBe(400);
+      expect(cabecalho.body.message).toBe('Faltam as colunas codigo, categoria, setor, unidade, ncm, cfop, ativo.');
+
+      const grande = await enviar('admin', Buffer.alloc(2 * 1024 * 1024 + 10, 'a'));
+      expect(grande.status).toBe(400);
+      expect(grande.body.errors).toEqual([{ field: 'file', message: 'O arquivo passa de 2 MB.' }]);
+
+      const ansi = await enviar('admin', Buffer.from(`${CABECALHO}\nP\u00e3o;;Esfihas;;UN;1;;;`, 'latin1'));
+      expect(ansi.status).toBe(400);
+      expect(ansi.body.message).toBe('Salve o arquivo em UTF-8.');
+    });
+
+    it('arquivo grande dentro do limite passa, e 5.001 linhas é recusado', async () => {
+      // 1,5 MB: acima do limite padrão de corpo do Fastify (1 MB), abaixo do da importação (2 MB).
+      const enchimento = ';;;;;;;;\n'.repeat(160_000);
+      const folgado = await enviar('admin', `${CABECALHO}\n${enchimento}Esfiha de frango;;Esfihas;;UN;8;;;`);
+      expect(folgado.status).toBe(200);
+      expect(folgado.body.totalLines).toBe(1);
+
+      const linhas = Array.from({ length: 5001 }, (_, i) => `P${i};;Esfihas;;UN;1;;;`).join('\n');
+      const demais = await enviar('admin', `${CABECALHO}\n${linhas}`);
+      expect(demais.status).toBe(400);
+      expect(demais.body.message).toBe('O arquivo passa de 5.000 linhas.');
+    });
+
+    it('Garçom não importa; outra empresa não enxerga as categorias da pizzaria', async () => {
+      expect((await enviar('garcom', arquivo)).status).toBe(403);
+      const alheio = await enviar('outra', `${CABECALHO}\nEsfiha;;Esfihas;;UN;7;;;`);
+      expect(alheio.body.errors).toEqual([
+        { line: 2, field: 'categoria', message: 'Categoria não encontrada nesta empresa.' },
+      ]);
+    });
+  });
 });
